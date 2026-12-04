@@ -1,0 +1,17 @@
+# Handoff log
+
+One line per handoff. The orchestrator (main session) relays every handoff: experts never start each other.
+
+| # | Phase | From | To | Task | Files |
+|---|---|---|---|---|---|
+| 1 | P0 | user → orchestrator | project-lead (Margo) | Plan the build | docs/plan.md, docs/backlog.md, docs/traceability.md, docs/status.md, docs/decisions.md |
+| 2 | P1 | project-lead (Margo) | frontend-engineer (Tomás) | SR-001..003 scaffold, upload/export/format libs | package.json, vite.config.ts, tsconfig*.json, index.html, src/main.ts, src/styles/base.css, src/lib/{upload,export,format}.ts, tests/unit/* |
+| 3 | P1 | project-lead (Margo) | cv-ml-engineer (Kenji) | SR-010/011/031 registry, bicubic, metrics, Test mode | src/lib/{image,bicubic,metrics,testMode}.ts, src/enhance/{registry,definitions}.ts, tests/unit/*, tests/fixtures/golden/ |
+| 4 | P1 | project-lead (Margo) | browser-performance-engineer (Priya) | SR-020/021 worker, client, copy-models | src/enhance/{messages,enhance.worker,client}.ts, scripts/copy-models.mjs |
+| 5 | P1 | project-lead (Margo) | ux-ui-designer (Lena) | SR-040 wireframes and copy | docs/design/{wireframes,copy}.md |
+| 6 | P1 | project-lead (Margo) | research-analyst (Ravi) | SR-005/006 sample photo licences, samples, notices | docs/assets-sources.md, samples/, scripts/make-samples.py, THIRD_PARTY_NOTICES.md |
+| 7 | P1 | project-lead (Margo) | technical-writer (Clara) | SR-050/051 How it works + Resources pages | how-it-works.html, resources.html |
+| 8 | P1 | project-lead (Margo) | qa-test-engineer (Dana) | SR-060 Playwright config, fixtures, e2e specs | playwright.config.ts, scripts/make-fixtures.mjs, tests/e2e/ |
+| 9 | P1 | project-lead (Margo) | accessibility-compat-tester (Sam) | SR-070 a11y checklist + axe/keyboard specs | docs/qa/a11y-checklist.md, tests/a11y/ |
+| 10 | P1 | project-lead (Margo) | security-privacy-reviewer (Ines) | SR-080 CSP + threat checklist | docs/security/csp.md |
+| 11 | P1 | project-lead (Margo) | devops-release-engineer (Otto) | SR-085 CI/deploy workflows, Space card | .github/workflows/{ci,deploy}.yml, space/README.md |
