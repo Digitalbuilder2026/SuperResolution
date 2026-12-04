@@ -8,21 +8,21 @@
 - Install with `npm ci`. Add new packages with `npm i --save-exact`. `npm ls @tensorflow/tfjs` must show a single 4.11.0.
 
 ## The team
-There are 11 experts, each a project subagent in `.claude/agents/`. Each agent's preloaded skills come from `.claude/skills/` through its `skills:` field. The full role and skill matrix is in `docs/expert-roster.md`.
+There are 11 experts, each a project subagent in `.claude/agents/`. Each agent's preloaded skills come from `.claude/skills/` through its `skills:` field. The full role and skill matrix is in `docs/expert-roster.md`. Each agent's model, name and personality are listed in `docs/agent-brains.md`.
 
-| Agent | Owns |
-|---|---|
-| `project-lead` | Scope, backlog, priorities, decisions, sign-off |
-| `research-analyst` | Model/library research, licences, sources |
-| `ux-ui-designer` | Flows, wireframes, component specs, copy |
-| `cv-ml-engineer` | Model registry, enhancement pipeline, PSNR/SSIM |
-| `frontend-engineer` | Vite + TS app: upload, controls, compare, export |
-| `browser-performance-engineer` | Worker, backend, tiling, memory, perf budgets |
-| `qa-test-engineer` | Vitest/Playwright tests, fixtures, acceptance checks |
-| `accessibility-compat-tester` | WCAG 2.2 AA, browser/device matrix |
-| `security-privacy-reviewer` | Read-only security, privacy, licence and supply-chain review |
-| `devops-release-engineer` | GitHub Actions CI/CD, Hugging Face Space deploy, releases |
-| `technical-writer` | README, docs/, lab report, help text |
+| Agent | Name | Model | Owns |
+|---|---|---|---|
+| `project-lead` | Margo | opus | Scope, backlog, priorities, decisions, sign-off |
+| `research-analyst` | Ravi | opus | Model/library research, licences, sources |
+| `ux-ui-designer` | Lena | sonnet | Flows, wireframes, component specs, copy |
+| `cv-ml-engineer` | Kenji | opus | Model registry, enhancement pipeline, PSNR/SSIM |
+| `frontend-engineer` | Tomás | sonnet | Vite + TS app: upload, controls, compare, export |
+| `browser-performance-engineer` | Priya | opus | Worker, backend, tiling, memory, perf budgets |
+| `qa-test-engineer` | Dana | sonnet | Vitest/Playwright tests, fixtures, acceptance checks |
+| `accessibility-compat-tester` | Sam | sonnet | WCAG 2.2 AA, browser/device matrix |
+| `security-privacy-reviewer` | Ines | opus | Read-only security, privacy, licence and supply-chain review |
+| `devops-release-engineer` | Otto | sonnet | GitHub Actions CI/CD, Hugging Face Space deploy, releases |
+| `technical-writer` | Clara | sonnet | README, docs/, lab report, help text |
 
 ## How the orchestrator runs the team
 The **main session is the orchestrator**. It is the only one that starts experts, and it makes no product decisions on its own: it routes work, merges results, and asks the user when a decision is theirs.
