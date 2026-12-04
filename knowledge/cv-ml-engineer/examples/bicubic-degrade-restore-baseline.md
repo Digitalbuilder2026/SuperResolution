@@ -135,7 +135,7 @@ $ tsc --noEmit --strict --target es2022 --lib es2022,dom --allowImportingTsExten
 tsc exit=0
 ```
 
-Result: the downscaled images are bit-identical to cv2 at x2/x3/x4; the x3 upscale differs by at most 1 grey level on some pixels (OpenCV uses 11-bit fixed-point weights for uint8), changing PSNR by 0.0004 dB. Good enough for Test mode; state "cv2-compatible bicubic, within 0.001 dB".
+Result: the downscaled images are bit-identical to cv2 at x2/x3/x4; the x3 upscale differs by at most 1 grey level on some pixels (probably OpenCV's fixed-point uint8 path; cause not verified), changing PSNR by 0.0004 dB. Good enough for Test mode; state "cv2-compatible bicubic, within 0.001 dB".
 
 ## Notes
 - Truth sides must divide by the scale (the lab uses a 384x384 crop for x2/x3/x4). Crop the truth first.
