@@ -41,6 +41,9 @@ The **main session is the orchestrator**. It is the only one that starts experts
 
 Typical pipeline: `project-lead` → (`research-analyst` ∥ `ux-ui-designer`) → `cv-ml-engineer` → (`frontend-engineer` ∥ `browser-performance-engineer`) → (`qa-test-engineer` ∥ `accessibility-compat-tester` ∥ `security-privacy-reviewer`) → `technical-writer` → `devops-release-engineer` → `project-lead` sign-off.
 
+## Knowledge folders
+Each agent has `knowledge/<agent-name>/` with `docs/` (notes from official documentation, each with its `Source:` link and retrieval date) and `examples/` (small worked examples, with verification output where they could be run). Each agent reads its folder before answering and trusts it over memory. When the orchestrator hands off work, it can point the next expert at a specific note or example by its path. To add or correct knowledge, put the change in that agent's folder and cite an official source.
+
 ## Repo conventions
 - `main` is always deployable. Work on `feat/`, `fix/` and `docs/` branches with PRs, unless the user says to push to `main`.
 - Never commit secrets, `node_modules/` or `dist/`. Deploys use the `HF_TOKEN` GitHub secret, which the user adds.
