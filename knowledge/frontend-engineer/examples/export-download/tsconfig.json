@@ -1,0 +1,2 @@
+{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "target": "ES2022", "module": "ES2022",
+  "lib": ["ES2022", "DOM"], "outDir": "out", "types": [] }, "files": ["export-image.ts"] }

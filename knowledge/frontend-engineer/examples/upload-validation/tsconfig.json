@@ -1,0 +1,3 @@
+{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "target": "ES2022", "module": "NodeNext",
+  "moduleResolution": "NodeNext", "allowImportingTsExtensions": true, "noEmit": true, "types": ["node"], "lib": ["ES2022", "DOM"] },
+  "files": ["upload-validation.ts", "upload-validation.test.ts"] }
