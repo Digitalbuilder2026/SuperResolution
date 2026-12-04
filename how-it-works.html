@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works - SuperResolution</title>
+  <meta name="description" content="How SuperResolution enhances an image in your browser, what the numbers in Test mode mean, and what the app does not claim.">
+  <link rel="stylesheet" href="/src/styles/base.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./index.html">SuperResolution</a>
+    <nav aria-label="Main"><a href="./index.html">Enhance</a> <a href="./how-it-works.html" aria-current="page">How it works</a> <a href="./resources.html">Resources</a></nav>
+    <p class="privacy">Your image never leaves your device. Enhancement runs in this browser.</p>
+  </header>
+
+  <main id="main">
+    <h1>How it works</h1>
+    <p>SuperResolution makes a small or pixelated image larger and sharper. Everything happens in your browser tab.</p>
+
+    <h2>Your image stays on your device</h2>
+    <p>The app has no server that processes images. Your file is read by the browser, enhanced by the browser and saved by the browser. Nothing is uploaded. The AI model files are the only things the page downloads, and they come from the same site as the page.</p>
+
+    <h2>The baseline: bicubic</h2>
+    <p>Bicubic scaling blends the pixels around each new pixel. It makes the image bigger and softer, but it adds no new detail. The app always shows it so you can see what the AI changed. Each result is compared against it.</p>
+
+    <h2>The AI step: ESRGAN</h2>
+    <p>ESRGAN is a neural network trained to predict fine detail that a small image has lost. The app offers two sizes of the network. "Fast" uses ESRGAN slim, which is smaller. "Balanced" uses ESRGAN medium, which is larger and slower.</p>
+    <p>The network runs in a Web Worker, a background thread, so the page stays responsive and you can cancel. It uses TensorFlow.js with the WebGL backend, which runs the maths on your graphics chip when the browser allows it.</p>
+
+    <h2>Two timers: model load and enhance</h2>
+    <p>The app times two things separately.</p>
+    <ul>
+      <li><strong>Model load</strong> is the time to download and prepare the network. The first run is the slowest. Later runs reuse the loaded model and show "cached".</li>
+      <li><strong>Enhance</strong> is the time to process your image once the model is ready.</li>
+    </ul>
+    <p>Adding them together would hide which part is slow, and the first-run cost would unfairly count against the model.</p>
+
+    <h2>Test mode and PSNR</h2>
+    <p>A normal upload has no sharp original, so the app cannot tell you how accurate the result is. Test mode fixes that. You give it a sharp image. The app shrinks it, enhances the small copy, and compares each result with your original.</p>
+    <p>The score is PSNR, in decibels (dB). Higher means closer to the original. The app uses the same convention as the course lab's OpenCV <code>cv2.PSNR</code> call:</p>
+    <ul>
+      <li>It uses all three colour channels (red, green, blue) together.</li>
+      <li>The peak value is 255.</li>
+      <li>It does not crop the borders.</li>
+    </ul>
+    <p>When two images are exactly the same, the error is zero and a dB figure has no meaning. The app then shows "identical (no error)". A higher PSNR does not always look better. An AI result can score lower than bicubic and still look sharper.</p>
+
+    <h2>Why small images get a warning</h2>
+    <p>If the longest side of your image is under 64 pixels, the app shows a warning. With so few pixels, the network has little to work from. It fills the gaps with a guess, and the guess can be wrong.</p>
+
+    <h2>What the app does not claim</h2>
+    <p>Enhancement makes an image look sharper. It does not add real information. The app makes no claim that it can read text, numbers, number plates or faces. Never use an enhanced image as evidence.</p>
+
+    <p>For the sources behind this page, see <a href="./resources.html">Resources</a>.</p>
+  </main>
+</body>
+</html>
