@@ -5,7 +5,7 @@ description: "GitHub Actions CI/CD for this project: install, typecheck, test, b
 # CI/CD with GitHub Actions
 
 ## ci.yml (on pull_request and push to main)
-Steps: checkout → setup-node 20 with npm cache → `npm ci` → `npm run build` (includes `tsc --noEmit`) → `npm test` → `npx playwright install --with-deps chromium` → `npm run e2e` → `npm audit --omit=dev --audit-level=high`.
+Steps: checkout → setup-node **22** (`node-version: 22`, needs ≥ 22.12 for current Vitest/Vite; decision 2026-12-04) with npm cache → `npm ci` → `npm run build` (includes `tsc --noEmit`) → `npm test` → `npx playwright install --with-deps chromium` → `npm run e2e` → `npm audit --omit=dev --audit-level=high`.
 
 ## deploy.yml (on push to main, after CI passes; also workflow_dispatch)
 ```yaml

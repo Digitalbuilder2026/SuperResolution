@@ -13,7 +13,7 @@ description: "Computing and interpreting PSNR and SSIM for super-resolution resu
 ## PSNR
 **Convention (decision Option A, matches the course lab's `cv2.PSNR`):** all **R, G, B channels together**, MAX = 255, **no Y/luma conversion, no border crop**, alpha ignored.
 `MSE = mean((H - R)^2)` over every R, G, B value; `PSNR = 10·log10(255² / MSE)`. Higher is better; +3 dB ≈ half the squared error.
-Identical images: `cv2.PSNR` returns **361.20 dB** (not ∞). `metrics.ts` returns `{ psnr, mse }` matching cv2; the UI uses `mse === 0` to say "identical". State the convention in the report.
+Identical images: `cv2.PSNR` returns **361.20 dB** (not ∞). `metrics.ts` returns `{ psnr, mse }` matching cv2; when `mse === 0` the UI shows **"identical (no error)"** instead of a dB number (user decision 2026-12-04); reports and CSVs keep the cv2 value 361.20 for parity. State the convention in the report.
 Parity: our PSNR must match `cv2.PSNR` within **0.02 dB** (the lab checkpoint tolerance).
 
 ## SSIM
