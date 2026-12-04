@@ -15,13 +15,14 @@ colorTo: blue
 sdk: static
 app_file: index.html
 pinned: false
-license: mit
 short_description: Enhance pixelated or blurry images in your browser
 ---
 ```
+Licence: the Spaces config reference does not list a `license:` key; state the MIT licence in the README body instead.
+
 ## Facts to rely on
-- A static Space serves files as-is; `index.html` at the root (or `app_file`). No server code, no custom HTTP headers.
-- Files > 10 MB must go through Git LFS (`huggingface-cli upload` handles this automatically).
+- A static Space serves files as-is; `index.html` at the root (or `app_file`). No server code. The only configurable response headers are cross-origin isolation ones via the `custom_headers` front-matter key (COEP, COOP, CORP); there is no way to set a CSP header, so the CSP goes in a `<meta>` tag.
+- `hf upload` sends files over HTTP and needs no local git or git-lfs.
 - Public Space = anyone with the link can use it; the paid account is only needed later for a GPU Gradio Space (e.g. Real-ESRGAN fallback).
-- Deploy via `huggingface-cli upload` from CI (see `github-actions-cicd`), not manual web uploads.
-- Check the deployed URL `https://digitalbuilder2026-superresolution.static.hf.space` after every deploy (smoke test: page loads, enhance 2× works).
+- Deploy via `hf upload` (huggingface_hub 2.6.0 installs only `hf`; there is no `huggingface-cli`) from CI (see `github-actions-cicd`), not manual web uploads.
+- Check the deployed URL `https://digitalbuilder2026-superresolution.hf.space` (documented direct-URL form `<owner>-<space>.hf.space`; confirm with the Space's "Embed this Space" menu after creating it) after every deploy (smoke test: page loads, enhance 2× works).

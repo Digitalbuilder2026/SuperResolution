@@ -10,11 +10,13 @@ Steps: checkout → setup-node 20 with npm cache → `npm ci` → `npm run build
 ## deploy.yml (on push to main, after CI passes; also workflow_dispatch)
 ```yaml
 - run: npm ci && npm run build
-- run: pip install -U "huggingface_hub[cli]"
-- run: huggingface-cli upload Digitalbuilder2026/superresolution dist . --repo-type=space --commit-message "Deploy ${{ github.sha }}"
+- run: pip install "huggingface_hub==2.6.0"   # provides the `hf` CLI; `huggingface-cli` no longer exists
+- run: hf upload Digitalbuilder2026/superresolution dist . --repo-type=space --commit-message "Deploy ${{ github.sha }}"
   env:
     HF_TOKEN: ${{ secrets.HF_TOKEN }}
 ```
 - Upload the Space `README.md` (with front-matter) alongside `dist/` contents.
+- `hf upload` **creates the repo if it does not exist**: check the Space exists first (`HfApi().repo_info(..., repo_type="space")`) so a typo can't create a new public repo. Add `--delete="*"` to make the Space mirror `dist/` exactly.
+- Worked, linted examples: `knowledge/devops-release-engineer/examples/`.
 - `HF_TOKEN` = fine-grained write token for that Space only, stored as a repository secret. Never echo it.
 - Use `concurrency: deploy` so deploys don't overlap; pin actions to major versions (`actions/checkout@v4`).

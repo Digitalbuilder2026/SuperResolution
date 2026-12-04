@@ -5,7 +5,7 @@ description: "Running UpscalerJS inference off the main thread with a module Web
 # Web Workers / OffscreenCanvas
 
 ## Why
-Inference on the main thread freezes the page. Run it in a module worker; tfjs `webgl` works in workers where `OffscreenCanvas` exists (Chrome, Edge, Firefox, Safari ≥ 16.4). Otherwise fall back to main thread with `awaitNextFrame: true`.
+Inference on the main thread freezes the page. Run it in a module worker; tfjs `webgl` works in workers where `OffscreenCanvas` **with a `webgl` context** exists (Chrome, Edge, Firefox, Safari ≥ 17 per MDN's compat table; Safari 16.4–16.x has OffscreenCanvas but not its webgl context, so treat it as unsupported until tested on a real device). Feature-detect `new OffscreenCanvas(1,1).getContext('webgl')` inside the worker rather than sniffing versions. Otherwise fall back to main thread with `awaitNextFrame: true`.
 
 ## Pattern
 ```ts

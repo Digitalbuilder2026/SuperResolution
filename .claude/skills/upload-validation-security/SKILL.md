@@ -10,7 +10,7 @@ description: "Client-side security for a static image app: upload validation (ty
 - Decode with `createImageBitmap` inside try/catch; corrupted file ⇒ friendly error.
 
 ## Page security
-- CSP (via `<meta http-equiv>` since Spaces don't allow custom headers): `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'`.
+- CSP (via `<meta http-equiv>`: Space `custom_headers` only allows COEP/COOP/CORP, not CSP): `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'`.
 - No `innerHTML` with user-controlled strings (file names!): use `textContent`.
 - Revoke object URLs after use.
 - Privacy claim "image never leaves your device" must be true: no analytics that send images, no upload endpoints. Verify in DevTools Network that only model-weight requests occur.

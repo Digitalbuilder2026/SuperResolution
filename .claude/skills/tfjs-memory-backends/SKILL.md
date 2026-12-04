@@ -10,7 +10,15 @@ description: "TensorFlow.js 4.11 backends (webgl, wasm, cpu, webgpu) and tensor 
 - `cpu` — last resort, very slow; warn the user.
 - `webgpu` — experimental in 4.11; do not ship as default.
 ```ts
-await tf.setBackend('webgl').catch(() => tf.setBackend('cpu'));
+// In tfjs 4.11, setBackend RESOLVES false when a backend fails to initialise;
+// it only throws for an unregistered name. Check the return value.
+async function pickBackend(order = ['webgl', 'cpu']) {
+  for (const name of order) {
+    try { if (await tf.setBackend(name)) return name; } catch { /* not registered */ }
+  }
+  throw new Error('No TensorFlow.js backend could start');
+}
+await pickBackend();
 await tf.ready();
 console.info('backend', tf.getBackend());
 ```

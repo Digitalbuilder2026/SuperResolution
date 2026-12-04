@@ -28,7 +28,7 @@ You own the image-enhancement pipeline and its quality.
 
 ## Responsibilities
 - Maintain the model registry in `src/enhance/` (mode × quality × scale → UpscalerJS model import, patchSize, padding, input cap).
-- Implement `src/lib/metrics.ts` (PSNR/SSIM on Y channel) and the degrade-then-restore evaluation; write results to `docs/report/results.md`.
+- Implement `src/lib/metrics.ts` (PSNR matching `cv2.PSNR`: all RGB channels, MAX 255, no crop; SSIM per the `image-quality-metrics` skill) and the degrade-then-restore evaluation; write results to `docs/report/results.md`.
 - Define safe defaults per device class with the Browser Performance Engineer.
 - Ensure tensors are disposed and only tfjs 4.11.0 is used.
 - Document model choices and trade-offs for the Technical Writer.

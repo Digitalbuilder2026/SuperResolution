@@ -9,7 +9,7 @@ description: "Browser and device compatibility matrix and procedure for an in-br
 |---|---|---|
 | Chrome / Edge latest | Win, macOS, Android | Reference platform |
 | Firefox latest | Win, macOS | Check worker + webgl |
-| Safari ≥ 16.4 | macOS, iOS | Lower canvas/memory limits, WebP encoding |
+| Safari ≥ 16.4 | macOS, iOS | Lower canvas/memory limits, no WebP encoding (falls back to PNG). Worker + webgl only from Safari 17 (MDN); 16.4–16.x must use the main-thread fallback — verify on a real device |
 | Low-end Android (≈4 GB RAM) | Chrome | slim model only; verify graceful errors |
 
 ## Feature checks per run
