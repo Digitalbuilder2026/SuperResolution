@@ -1,0 +1,77 @@
+name: Deploy to Hugging Face Space
+
+# Manual only. Rollback: run this workflow with the previous vX.Y.Z tag as the ref.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hf-space
+  cancel-in-progress: false
+
+env:
+  SPACE_ID: Digitalbuilder2026/superresolution
+  SPACE_URL: https://digitalbuilder2026-superresolution.hf.space
+  HF_HUB_DISABLE_UPDATE_CHECK: "1"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fail early if HF_TOKEN is missing
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::HF_TOKEN repository secret is not set"
+            exit 1
+          fi
+      - name: Install hf CLI
+        run: python3 -m pip install "huggingface_hub==2.6.0"
+      - name: Fail early if the Space does not exist (never auto-create)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python3 -c "import os; from huggingface_hub import HfApi; HfApi().repo_info(os.environ['SPACE_ID'], repo_type='space')"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ls @tensorflow/tfjs
+      - name: Build (prebuild copies model weights into dist/models)
+        run: npm run build
+      - name: Unit tests (gate the upload)
+        run: npm test
+      - name: Stage Space files
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          test -f dist/index.html
+          test -d dist/models/esrgan-slim
+          cp space/README.md dist/README.md
+          printf '%s\n' "$COMMIT_SHA" > dist/version.txt
+      - name: Upload dist/ to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          hf upload "$SPACE_ID" dist . --repo-type=space --delete="*" \
+            --commit-message="Deploy $COMMIT_SHA"
+      - name: Smoke test live URL
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          for _ in $(seq 1 20); do
+            live=$(curl -fsS "$SPACE_URL/version.txt" || true)
+            if [ "$live" = "$COMMIT_SHA" ]; then
+              curl -fsS "$SPACE_URL/" | grep -qi '<html' && echo "Live: $SPACE_URL ($COMMIT_SHA)" && exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Space did not serve $COMMIT_SHA within 5 minutes"
+          exit 1
