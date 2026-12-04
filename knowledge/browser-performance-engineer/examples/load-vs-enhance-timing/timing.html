@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>load vs enhance timing</title></head>
+<body>
+<!-- UMD builds from the repo's pinned packages (served from node_modules by the harness).
+     In the app, Vite bundles the ESM builds instead; the timing code is the same. -->
+<script src="/nm/@tensorflow/tfjs/dist/tf.min.js"></script>
+<script src="/nm/@upscalerjs/default-model/dist/umd/index.min.js"></script>
+<script src="/nm/upscaler/dist/browser/umd/upscaler.min.js"></script>
+<script src="/nm/@upscalerjs/esrgan-slim/dist/umd/models/esrgan-slim/src/x4/index.min.js"></script>
+<script src="./timing.js"></script>
+</body>
+</html>
