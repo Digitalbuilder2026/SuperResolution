@@ -1,0 +1,19 @@
+{
+  "name": "superresolution",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser-only AI image enhancement (super-resolution and deblurring) with UpscalerJS, deployed as a static Hugging Face Space.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "4.11.0",
+    "@upscalerjs/esrgan-medium": "1.0.0",
+    "@upscalerjs/esrgan-slim": "1.0.0",
+    "@upscalerjs/esrgan-thick": "1.0.0",
+    "@upscalerjs/maxim-deblurring": "0.1.0",
+    "upscaler": "1.0.0"
+  }
+}

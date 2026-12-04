@@ -88,3 +88,10 @@ The team of expert agents needed to design, build, test and deploy the SuperReso
 | Frontend & Performance Engineer | UX + FE + BP |
 | QA & Compliance | QA + AC + SP |
 | Release Engineer | DO |
+
+## 5. How the roster is built
+
+- Each role in §1 is a project subagent in `.claude/agents/<agent-name>.md`. Its `skills:` field lists every skill marked ✅ or ◻️ for it in §2.
+- Each skill row in §2 is a project skill in `.claude/skills/<skill-name>/SKILL.md`:
+  `super-resolution-theory`, `upscalerjs-api`, `tfjs-memory-backends`, `image-quality-metrics`, `image-export-formats`, `typescript-vite-frontend`, `web-workers-offscreencanvas`, `performance-profiling`, `ui-ux-interaction-design`, `accessibility-wcag`, `cross-browser-testing`, `automated-testing`, `upload-validation-security`, `open-source-licensing`, `dependency-supply-chain`, `git-github-workflow`, `github-actions-cicd`, `huggingface-spaces`, `model-weight-hosting`, `technical-writing-lab-report`, `project-planning-backlog`, `requirements-traceability`.
+- `CLAUDE.md` explains how the orchestrator runs experts in parallel and passes work between them.
