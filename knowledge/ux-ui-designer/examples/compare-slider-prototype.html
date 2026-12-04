@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare slider prototype - SuperResolution</title>
+<style>
+  :root { --text:#1a1d23; --muted:#4a5160; --focus:#1d4ed8; --bg:#ffffff; }
+  body { font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); margin: 16px; }
+  .compare { position: relative; width: min(100%, 480px); aspect-ratio: 4 / 3; overflow: hidden;
+             touch-action: pan-y; user-select: none; border: 1px solid #8a93a3; }
+  .compare .layer { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 600; }
+  .compare .after  { background: repeating-linear-gradient(45deg,#cfe0ff 0 8px,#e8f0ff 8px 16px); }
+  .compare .before { background: repeating-linear-gradient(45deg,#d9d9d9 0 16px,#bdbdbd 16px 32px);
+                     clip-path: inset(0 calc(100% - var(--pos, 50%)) 0 0); }
+  .handle { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 44px; margin-left: -22px;
+            display: grid; place-items: center; cursor: ew-resize; touch-action: none; }
+  .handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: 21px; width: 2px;
+                    background: #fff; box-shadow: 0 0 0 1px #111; }
+  .grip { position: relative; width: 44px; height: 44px; border-radius: 8px; background: #fff;
+          border: 2px solid #111; display: grid; place-items: center; font-size: 14px; }
+  .handle:focus { outline: none; }
+  .handle:focus-visible .grip { outline: 2px solid #fff; outline-offset: 0; box-shadow: 0 0 0 4px #111; }
+  .labels { display: flex; justify-content: space-between; width: min(100%, 480px); color: var(--muted); }
+  .alt-view { margin-top: 8px; display: flex; gap: 8px; }
+  .alt-view button { min-width: 44px; min-height: 44px; padding: 0 12px; }
+</style>
+</head>
+<body>
+<h1>Before / after</h1>
+<div class="labels" aria-hidden="true"><span>Original</span><span>Enhanced 4x</span></div>
+<div class="compare" id="compare">
+  <div class="layer after" role="img" aria-label="Enhanced 4x">Enhanced</div>
+  <div class="layer before" role="img" aria-label="Original upload">Original</div>
+  <div class="handle" id="handle" role="slider" tabindex="0"
+       aria-label="Before/after comparison" aria-orientation="horizontal"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"
+       aria-valuetext="50% original, 50% enhanced" aria-controls="compare">
+    <span class="grip" aria-hidden="true">&#8596;</span>
+  </div>
+</div>
+<div class="alt-view" role="group" aria-label="Comparison view">
+  <button type="button" data-set="100">Show original</button>
+  <button type="button" data-set="0">Show enhanced</button>
+</div>
+<script>
+  const STEP = 5, PAGE = 25;
+  const compare = document.getElementById('compare');
+  const handle = document.getElementById('handle');
+  let value = 50;
+  function set(v) {
+    value = Math.max(0, Math.min(100, Math.round(v)));
+    compare.style.setProperty('--pos', value + '%');
+    handle.setAttribute('aria-valuenow', String(value));
+    handle.setAttribute('aria-valuetext', value + '% original, ' + (100 - value) + '% enhanced');
+  }
+  handle.addEventListener('keydown', (e) => {
+    const map = { ArrowRight: value + STEP, ArrowUp: value + STEP, ArrowLeft: value - STEP, ArrowDown: value - STEP,
+                  PageUp: value + PAGE, PageDown: value - PAGE, Home: 0, End: 100 };
+    if (e.key in map) { e.preventDefault(); set(map[e.key]); }
+  });
+  function fromPointer(e) {
+    const r = compare.getBoundingClientRect();
+    set(((e.clientX - r.left) / r.width) * 100);
+  }
+  compare.addEventListener('pointerdown', (e) => {
+    handle.focus();
+    handle.setPointerCapture(e.pointerId);
+    fromPointer(e);
+  });
+  handle.addEventListener('pointermove', (e) => { if (handle.hasPointerCapture(e.pointerId)) fromPointer(e); });
+  document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => set(Number(b.dataset.set))));
+  set(50);
+</script>
+</body>
+</html>
