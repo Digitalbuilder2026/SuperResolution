@@ -41,8 +41,13 @@ async function main() {
     await u.ready;
     return u;
   });
-  // 2) Warmup at the real patch size (first-use shader compile + weight upload).
-  await timed('warmup', () => upscaler.warmup([PATCH]));
+  // 2) Warmup = one real upscale of a dummy input with the SAME shape and options.
+  //    Measured here: upscaler.warmup([PATCH]) alone left enhance-1 ~2x slower than later runs
+  //    (see README), because the upscale path compiles more shaders than model.predict.
+  await timed('warmup', async () => {
+    const dummy = tf.zeros(input.shape);
+    try { await enhanceOnce(upscaler, dummy); } finally { dummy.dispose(); }
+  });
   const baseline = tf.memory().numTensors;
 
   // 3) Enhance only, several times, model already loaded.
@@ -63,8 +68,11 @@ async function main() {
   const ms = Object.fromEntries(
     performance.getEntriesByType('measure').map((m) => [m.name, Math.round(m.duration * 10) / 10]),
   );
+  const gl = document.createElement('canvas').getContext('webgl');
+  const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
   window.__result = {
-    tfjs: tf.version.tfjs, backend: tf.getBackend(), input: '64x64x3', output: outShape,
+    tfjs: tf.version.tfjs, backend: tf.getBackend(),
+    glRenderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'n/a', input: '64x64x3', output: outShape,
     ms, numTensors: { baselineAfterWarmup: baseline, afterThreeRuns: afterRuns, final: tf.memory().numTensors },
   };
 }
