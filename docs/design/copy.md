@@ -1,6 +1,6 @@
 # Copy deck: SuperResolution v0.1
 
-Owner: ux-ui-designer (Lena) · Backlog: SR-040 · Date: 2026-12-04 · Status: ready for frontend-engineer, QA and accessibility review
+Owner: ux-ui-designer (Lena) · Backlog: SR-040 · Date: 2026-12-04 (rev. 2026-12-07, P4 review) · Status: ready for frontend-engineer, QA and accessibility review
 Companion: `docs/design/wireframes.md` (layout and states). Plan reference: `docs/plan.md` §4.4, §4.7, §5.1, §5.3.
 
 ## Rules
@@ -61,7 +61,7 @@ Changes to plan §5.1 names: **none**. Additions (not in §5.1, safe to ignore f
 | Paste hint | or paste with Ctrl+V / Cmd+V |
 | Limits line | PNG, JPEG, WebP or GIF, up to 20 MB and 25 megapixels |
 | Samples row label | No image handy? Try a sample |
-| Sample button text | Try sample 1: {sample1Title} · Try sample 2: {sample2Title} (titles from `docs/assets-sources.md`, e.g. "Coffee") |
+| Sample button text | Try sample 1: Chelsea · Try sample 2: Coffee (as built; titles from `docs/assets-sources.md`) |
 | Sample button hint (visually hidden, `aria-describedby`) | Loads a small example image from this site. |
 | Drag over, valid | Drop to load image |
 | Drag over, not an image | Only PNG, JPEG, WebP or GIF images |
@@ -77,7 +77,7 @@ Changes to plan §5.1 names: **none**. Additions (not in §5.1, safe to ignore f
 |---|---|
 | Scale legend | Scale |
 | Scale help | How many times larger the result is. |
-| Scale radio disabled reason (inline, `aria-describedby`) | {scale}× is not available: your image would need to be smaller than {maxEdge} px on its longest side. Choose a smaller scale. |
+| Scale radio disabled reason | **Removed (rev. 2026-12-07).** No scale is ever disabled: oversized inputs are reduced instead (see "Image reduced" below). |
 | Quality legend | Quality |
 | Fast (radio label) | Fast |
 | Fast help | Fast: quicker, a smaller model. |
@@ -86,7 +86,8 @@ Changes to plan §5.1 names: **none**. Additions (not in §5.1, safe to ignore f
 | Test mode label | Test mode: compare with a known original |
 | Test mode help | Use a sharp image. We shrink it by the chosen scale, enlarge it again with bicubic and with AI, and measure how close each gets to your original. Large images are cropped to the centre (at most 256 px). |
 | Enhance button | Enhance |
-| Enhance button, disabled hint | Choose an image or a sample first. |
+| Enhance button, disabled hint (visible, hidden once an image is loaded) | Choose an image or a sample first. |
+| Image reduced to fit the model (approved 2026-12-07; shown as a visible line under the result size and appended once to the "Enhancing" status) | Your image was reduced from {w} × {h} to {w2} × {h2} px first. This model accepts up to {edge} px on the longest side. The result is {scale}× the reduced size. |
 | Cancel button | Cancel |
 
 ### Honesty warning (`data-testid="honesty-warning"`)
@@ -102,6 +103,7 @@ Extra line for this warning only, after the paragraph: "Turn on Test mode to see
 - Model load: Time to download and prepare the AI model. The first run is the slowest.
 - Enhance: Time to process your image after the model is ready.
 - Pixel art: For sprites and icons, plain enlargement can keep hard edges better than AI.
+- Transparent images (approved 2026-12-07): The edges of transparent areas can show a faint dark outline after enhancing.
 
 ## 5. Progress, status line and results
 
@@ -143,11 +145,14 @@ Extra line for this warning only, after the paragraph: "Turn on Test mode to see
 | Model load time | Model load: 2.4 s · Model load: 31 ms · Model load: 0 ms (cached) |
 | Enhance time | Enhance: 6.1 s |
 | Result size line label (visually hidden) | Result size |
+| Known original crop alt (Test mode, approved 2026-12-07) | Known original: centre crop of your image, {w} × {h} px |
 | Model load detail (second line, not part of the test id text) | Downloaded {formatBytes}. · Loaded from cache. |
 
 ## 6. Errors
 
 All errors render in `#sr-error` (`role="alert"`) as: a short heading (bold) + one explanation sentence + actions. The upload errors also carry `data-testid="upload-error"`. Focus moves to the error heading. The drop zone returns to its empty state and **Choose image** keeps working. Heading format: the strings below are the heading, and the second line is the explanation.
+
+**Technical details line (approved 2026-12-07):** worker errors (6.2) add a third, smaller line: `Technical details: {code}: {message}` (for example `Technical details: enhance-failed: WebGL context lost`). If the error has no code: `Technical details: {message}`. Text only, via `textContent`. It is there so users can paste it into a bug report; the heading and explanation stay the plain-words part. Muted text on the error background must keep 4.5:1.
 
 ### 6.1 Upload: every `RejectReason` (plan §4.7)
 | `RejectReason` | Heading | Explanation and next step |
@@ -171,10 +176,8 @@ Heading is always followed by the actions listed. "Try again" repeats the same j
 | `out-of-memory` | This device ran out of memory. | The image is too big for this scale on this device. Choose a smaller scale, use Fast quality, or use a smaller image. | Try a smaller scale |
 | `bad-request` | The request was not valid. | This is a problem in the app, not in your image. Reload the page and try again. | Try again |
 
-### 6.3 Enhancement: input too large for the model (registry `maxInputEdge`, checked before sending)
-| Case | Heading | Explanation | Actions |
-|---|---|---|---|
-| Longest side above the model's `maxInputEdge` | This image is too large for {scale}×. | Images up to {maxEdge} px on the longest side work at {scale}× with {quality}. Try a smaller scale, or use a smaller image. | Try a smaller scale |
+### 6.3 Input too large for the model: removed (rev. 2026-12-07)
+Not shown. The app reduces an oversized input to the model's `maxInputEdge` before sending it and says so with the "Image reduced" line (section 4) instead of refusing. The old heading "This image is too large for {scale}×." must not appear.
 
 ### 6.4 Other
 | Case | Text |

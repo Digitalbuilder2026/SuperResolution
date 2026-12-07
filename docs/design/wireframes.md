@@ -1,6 +1,6 @@
 # Wireframes and screen states: SuperResolution v0.1
 
-Owner: ux-ui-designer (Lena) · Backlog: SR-040 · Date: 2026-12-04
+Owner: ux-ui-designer (Lena) · Backlog: SR-040 · Date: 2026-12-04 (rev. 2026-12-07, P4 review)
 Implementer: frontend-engineer · Reviewers: accessibility-compat-tester, QA
 Strings: every string is in `docs/design/copy.md`. Locators: `docs/plan.md` §5.1. Adapted from `knowledge/ux-ui-designer/examples/enhance-flow-screen-states.md`.
 
@@ -34,12 +34,12 @@ One page, mobile first. Below 960 px everything stacks in the order shown in sec
 | |  20 MB and 25 megapixels           | |
 | +------------------------------------+ |
 | No image handy? Try a sample           |
-| [ Try sample 1: Coffee ]               |
-| [ Try sample 2: Chelsea ]              |
+| [ Try sample 1: Chelsea ]              |
+| [ Try sample 2: Coffee ]               |
 |                                        |
-| Scale     (o)2x ( )3x ( )4x  [disabled]|
-| Quality   (o)Fast ( )Balanced          |
-| [ ] Test mode: compare with a known    |
+| Scale     (o)2x ( )3x ( )4x            |  <- enabled
+| Quality   (o)Fast ( )Balanced          |  <- enabled
+| [ ] Test mode: compare with a known    |  <- enabled
 |     original                           |
 | [        Enhance (disabled)         ]  |
 | Blurry photos are upscaled, not        |
@@ -80,11 +80,11 @@ Markup exactly as plan §5.3. Rules:
 
 | # | State | What the user sees | Copy source | Focus / announce |
 |---|---|---|---|---|
-| S0 | Empty | Drop zone, samples row enabled; Scale, Quality, Test mode and Enhance disabled | copy §3, §4 | Tab order: skip link, nav, Choose image, sample-1, sample-2 (disabled controls skipped) |
+| S0 | Empty | Drop zone, samples row, Scale, Quality and Test mode all **enabled** (decision 2026-12-07: keyboard users must reach them, and choices made first are kept); only Enhance is disabled, with the visible hint "Choose an image or a sample first." | copy §3, §4 | Tab order: skip link, nav, Choose image, sample-1, sample-2, Scale, Quality, Test mode (Enhance is skipped while disabled) |
 | S1 | Drag over, valid | Zone border 3 px `--focus`, tinted background, heading becomes "Drop to load image" | copy §3 | none (visual only) |
 | S1b | Drag over, not an image | Zone border `--danger` plus warning icon plus text "Only PNG, JPEG, WebP or GIF images" | copy §3 | none |
 | S2 | Rejected | Zone back to S0; error card in `#sr-error` (test id `upload-error`) | copy §6.1 | Alert announced; focus moves to the error heading; Choose image still reachable next |
-| S3 | Loaded | Thumbnail (alt "Original upload"), "{name}, {w} × {h} px", "Replace image"; controls enabled; scales that exceed the model's `maxInputEdge` disabled with inline reason | copy §3, §4 | `#sr-status`: "Image loaded, {w} by {h} pixels."; focus stays where the user acted (Enhance is next in Tab order after controls) |
+| S3 | Loaded | Thumbnail (alt "Original upload"), "{name}, {w} × {h} px", "Replace image"; controls enabled; no scale is disabled; an input above the model's `maxInputEdge` is reduced at Enhance time and the result area says so (copy §4 "Image reduced") | copy §3, §4 | `#sr-status`: "Image loaded, {w} by {h} pixels."; focus stays where the user acted (Enhance is next in Tab order after controls) |
 | S3w | Loaded, longest side < 64 px | S3 plus the honesty warning card (`honesty-warning`) above Enhance; Enhance has `aria-describedby` pointing at it | copy §4 | Static text, not live; read when focus reaches Enhance |
 | S4 | Model downloading (first run) | Indeterminate `<progress>` (no `value`) named "Model download progress", label text, Cancel | copy §5 | `#sr-status`: "Downloading model." once |
 | S5 | Enhancing | `<progress max=100 value=n>` named "Enhancement progress" with "n%" text, Cancel, result area `aria-busy="true"`; Enhance disabled | copy §5 | `#sr-status`: "Enhancing {scale}× with {quality}." once, not each %; focus stays on Cancel |
@@ -201,6 +201,9 @@ Timings render as a `<dl>` so screen readers keep pairs together; the visible te
 ```
 Numbers are layout placeholders, not measurements. If MSE is 0 the PSNR cell reads "identical (no error)" (never "inf" or 361.20; the CSV keeps the numeric value). In Test mode the compare stage shows Truth vs AI vs Bicubic: the View toggles gain a fifth option "Original" (the cropped truth). Normal mode has no such option.
 
+### Image reduced line (S8, any mode)
+When the input was reduced to fit the model, a `help`-style line sits directly under the result size: "Your image was reduced from 3000 × 2000 to 1024 × 683 px first. This model accepts up to 1024 px on the longest side. The result is 2× the reduced size." The same text is appended once to the "Enhancing" status announcement.
+
 ## 4. Components and accessible names (full list)
 Plan §5.1 names are unchanged. The full list of named elements, including additions:
 
@@ -219,7 +222,7 @@ Plan §5.1 names are unchanged. The full list of named elements, including addit
 | Progress | `progress` | Enhancement progress / Model download progress | |
 | Compare slider | `div role="slider" tabindex="0"` | Comparison divider | see section 5 |
 | View toggles | `button aria-pressed` x4 in `role="group"` labelled "View" | Wipe, Before, After, Side by side | addition |
-| Zoom | `button aria-pressed` | Zoom 100% | addition |
+| Zoom | `button aria-pressed` | Zoom 100% | addition. When on, the scrollable stage gets `tabindex="0"`, `role="region"`, accessible name "Enlarged image, scrollable" so keyboard users can scroll it |
 | Result size | `p data-testid=result-size` | n/a | "W × H px" |
 | Timings | `dl`, `dd data-testid=time-load / time-enhance` | n/a | |
 | Metrics table | `table data-testid=metrics-table` with `caption` | Test results | rows `data-method` |
@@ -227,6 +230,12 @@ Plan §5.1 names are unchanged. The full list of named elements, including addit
 | Export quality | `input type=range` | Export quality | JPEG/WebP only; visible value |
 | Download | `button` | Download | exact name; no other button contains "Download" |
 | Nav links | `a` | Enhance, How it works, Resources | in `nav aria-label="Main"` |
+
+### Help disclosure "What do these mean?"
+Must show a visible open/closed marker (a triangle or +/- icon) and a 44 px tall summary; the default browser marker is lost if `summary` is `display:flex`.
+
+### Progress panel
+The `<progress>` keeps its `aria-label` ("Model download progress" or "Enhancement progress", which the tests use); the visible line next to it shows the live status text.
 
 ## 5. Compare slider (v0.1 delta from `knowledge/ux-ui-designer/examples/compare-slider-spec.md`)
 - Left of the divider shows **Before = bicubic**, right shows **After = AI**, both at output size, drawn with the same smoothing so only the method differs. Value = % of width showing Before.
