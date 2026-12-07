@@ -17,3 +17,6 @@ One line per handoff. The orchestrator (main session) relays every handoff: expe
 | 11 | P1 | project-lead (Margo) | devops-release-engineer (Otto) | SR-085 CI/deploy workflows, Space card | .github/workflows/{ci,deploy}.yml, space/README.md |
 | 12 | P1 | security-privacy-reviewer (Ines) | orchestrator → frontend, perf, cv-ml, QA, devops, research, project-lead | CSP plugin, worker controls W-1..W-3, F1-F3, G4, checklist A–H | docs/security/csp.md (written by orchestrator; Ines is read-only) |
 | 13 | P2 | orchestrator (Margo's plan) | technical-writer (Clara) | SR-052 README with Otto's deploy steps, LICENSE, Resources sample sources | README.md, LICENSE, resources.html |
+| 14 | P1 | cv-ml-engineer (Kenji) | orchestrator → perf (Priya), project-lead (Margo), security (Ines), QA (Dana), frontend (Tomás) | Use loadModelDefinition in worker; padding 4 / patchSize 64; Test-mode flow + CSV header; approve §4.3 change | src/enhance/{registry,definitions}.ts, src/lib/{image,bicubic,metrics,testMode}.ts |
+| 15 | P1 | orchestrator | cv-ml-engineer (Kenji) | Fix W-1 test to accept `{ model }` shorthand used by Priya's worker | tests/unit/registry.test.ts |
+| 16 | P1 | cv-ml-engineer (Kenji) | project-lead (Margo) | Rule on §4.3 contract change, padding 4, maxInputEdge 1024/768 | docs/plan.md, docs/decisions.md, docs/status.md |
