@@ -100,4 +100,36 @@ Measured on the Test mode result (widest content), viewports 1280, 640x450 (200 
 
 Re-test plan after fixes: re-run `npx playwright test tests/a11y --trace off`; add keyboard assertions for A11Y-101 and A11Y-103 when fixed; then NVDA/VoiceOver pass.
 
+## 6. Re-test after the P4 fix round (2026-12-07, wave 2 row 18)
+
+- Build: `main` at f685aa0 (code identical to f017aa1; later commits are docs/logs). Preview `dist/` at http://127.0.0.1:4173 (not rebuilt). I confirmed `dist/` contains the fixes (skip link in all three HTML files, `--border:#6f7888`, the zoom-region string).
+- Tools: Playwright 1.63.0, `@axe-core/playwright` 4.14.1, Chromium only (headless), `--trace off`. Not run: Firefox, WebKit, real devices and touch, screen readers.
+- `npx playwright test tests/a11y --trace off`: **28 passed** (2.0 min).
+
+| ID | Result | Evidence |
+|---|---|---|
+| A11Y-101 skip link, `<main tabindex="-1">` | **fixed** | `keyboard.spec.ts` "A11Y-101": on `/index.html`, `/how-it-works.html`, `/resources.html` the first Tab focuses "Skip to main content" (visible in the viewport), Enter puts focus **on `<main id="main">`** (not just a scroll), and the next Tab is inside `<main>`. On index the next Tab after the skip link is Choose image. |
+| A11Y-102 / U-04 zoom region | **fixed (Chromium, keyboard + mouse); real-phone touch still open** | Zoom off: `.stage-scroll` has no `tabindex`, `role` or `aria-label`; stage `touch-action: pan-y`. Zoom on: `tabindex=0`, `role=region`, `aria-label="Enlarged image, scrollable"`; stage `touch-action: auto`; divider keeps `none`. Both removed again when Zoom is switched off. Zoom keeps focus on the Zoom button. With a 3x result at 320 px (overflow 98 px), Tab from the Result heading reaches the region (focus ring present), ArrowRight/ArrowLeft pan it to the far edge and back, the next Tab is the divider, and arrows there move the divider (50 to 55) without scrolling. Panning leaves the divider at 50. Pointer: with zoom on, a press-drag on the stage away from the divider leaves the value unchanged and dragging the divider/grip moves it; with zoom off a click on the stage still moves the divider (unchanged). axe `scrollable-region-focusable` passes in this state (new axe test "result with Zoom 100% on", light and dark, 0 violations). Touch panning needs a real phone (touch not emulated). |
+| A11Y-103 focus to Cancel | **fixed** | Enter on Enhance: `document.activeElement` is Cancel immediately, `:focus-visible` matches. Enter on Cancel: status says cancelled and focus returns to Enhance. Firefox/Safari not run. |
+| A11Y-105 `#sr-error` after the drop zone | **fixed (position, focus); acceptance wording is wrong, see A11Y-105b** | `#sr-error` is `#dropzone.nextElementSibling`, keeps `role="alert"`, and is below the drop zone and above the samples visually. After a rejected upload (SVG renamed .png) focus is on `.error-heading`. |
+| A11Y-106 `--border` contrast | **fixed** | Light `--border` is now `#6f7888`. New test computes `--border` against `--bg`, `--surface`, `--tint` from the live computed styles in light and dark: all at least 3:1 (expected 4.45 / 4.11 / 3.80 light, 5.04 / 4.51 / 3.76 dark; test passes). |
+| A11Y-104 double announcement | **deferred, unchanged** | `main.ts` still has `role="alert"` on `#sr-error` and `heading.focus()`. Needs NVDA/VoiceOver. |
+| A11Y-107 repeat status not announced | **deferred, unchanged** | `setStatus` is still a plain `textContent = text`. |
+| A11Y-108 slider focus ring clipped | **deferred, unchanged** | `.divider:focus-visible` rule unchanged (44 px box inside `overflow:auto`). Still meets 2.4.7. |
+| A11Y-109 captions overlap at 320 px | **deferred, unchanged** | Caption CSS unchanged, no narrow-width rule. |
+
+### axe, light and dark, after the fixes
+All `axe-states.spec.ts` states pass the serious/critical gate in both schemes: empty, loaded, honesty warning, error, result, result with JPEG, Test mode, how-it-works, resources, and the new **result with Zoom 100% on** (10 states x 2 schemes = 20 scans). No `exclude()` and no `disableRules()`. The per-scan annotations (lower impacts, `incomplete`) are attached to each test result in the Playwright run; I did not re-tabulate them here, so the section 3.1 "0 violations, 0 incomplete" figures are the last tabulated ones, not re-confirmed per node.
+
+### New findings from the re-test
+| ID | WCAG SC | Severity | Finding | Owner |
+|---|---|---|---|---|
+| A11Y-105b | 2.4.3 Focus Order (A) | minor | Decision 2026-12-07 (A11Y-105), wireframes S2 and checklist D6 say "the next Tab reaches Choose image". It cannot: the error is placed after the drop zone, so Choose image is the stop just **before** the error heading. Measured: from the error heading, **Shift+Tab** reaches Choose image (1 press); **Tab** reaches "Try sample 1" (1 press). Nothing is blocked (the control is adjacent and the order is logical), so I do not treat the fix as failed. Either reword the decision, S2 and D6 to "one Shift+Tab", or accept the order as is. `keyboard.spec.ts` asserts the real behaviour and says so in a comment. | project-lead / ux-ui-designer (wording) |
+| A11Y-110 | spec mismatch, not a WCAG failure | minor | Wireframe section 5.1 says that with Zoom on a mouse drag on the stage **pans** it. Not implemented: a drag with the mouse leaves `scrollLeft` at 0 (the divider no longer moves, which is the part that matters). Mouse users can pan with the scrollbar, wheel or Shift+wheel, and browser scrolling is out of scope for 2.5.7, so there is no WCAG gap. Same table says Home/End scroll the region; for a region that overflows only sideways Chrome's Home/End scroll vertically, so use arrows (the test does). Fix the wording in section 5.1 and section 6 ("Pan by drag"), or add drag-to-pan (which would then need its own non-drag path, already met by scrollbar/keys). | ux-ui-designer |
+
+### Test notes
+- The new keyboard tests wait for Chrome's smooth keyboard scrolling to settle before reading `scrollLeft`; before that fix two of my own runs were flaky (test timing, not an app fault). Final state: the zoom keyboard test passed 5 of 5 consecutive runs, and the whole folder passed once end to end.
+- I did not mutation-test the new assertions: `dist/` must not be rebuilt while others use it. Evidence that the tests can fail: the first run of the A11Y-105 assertion failed on the real behaviour (A11Y-105b) and the first run of the pointer test failed on an off-screen click until I fixed the test.
+- Files: `tests/a11y/keyboard.spec.ts` (new tests appended), `tests/a11y/axe-states.spec.ts` (zoom-on state and `--border` contrast test).
+
 — Sam (accessibility-compat-tester)

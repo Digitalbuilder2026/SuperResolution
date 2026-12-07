@@ -108,6 +108,52 @@ test.describe('axe states, light + dark (WCAG 2.2 A/AA)', () => {
     await scanBothSchemes(page, testInfo, 'index-testmode');
   });
 
+  test('index: result with Zoom 100% on, output wider than the column (A11Y-102)', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/index.html');
+    await page.getByTestId('sample-1').click();
+    await expect(page.locator('#loaded')).toBeVisible();
+    await page.getByRole('radio', { name: 'Fast' }).check();
+    await page.getByRole('radio', { name: '3×' }).check();
+    await page.getByRole('button', { name: 'Enhance' }).click();
+    await expect(page.getByRole('slider', { name: 'Comparison divider' })).toBeVisible({ timeout: 150_000 });
+    await page.getByRole('button', { name: 'Zoom 100%' }).click();
+    const overflow = await page.locator('.stage-scroll').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, 'precondition: the scroller really overflows').toBeGreaterThan(0);
+    // axe rule scrollable-region-focusable must pass (no exclude, no disableRules).
+    await scanBothSchemes(page, testInfo, 'index-result-zoom');
+  });
+
+  test('--border meets 3:1 non-text contrast on bg, surface and tint, light and dark (A11Y-106)', async ({ page }) => {
+    await page.goto('/index.html');
+    for (const scheme of ['light', 'dark'] as Scheme[]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const ratios = await page.evaluate(() => {
+        const cs = getComputedStyle(document.documentElement);
+        const probe = document.createElement('span');
+        document.body.append(probe);
+        const rgb = (name: string): [number, number, number] => {
+          probe.style.color = cs.getPropertyValue(name).trim();
+          const m = getComputedStyle(probe).color.match(/[\d.]+/g)!.map(Number);
+          return [m[0]!, m[1]!, m[2]!];
+        };
+        const lum = ([r, g, b]: number[]) => {
+          const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
+        };
+        const ratio = (a: number[], b: number[]) => {
+          const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+          return (hi! + 0.05) / (lo! + 0.05);
+        };
+        const border = rgb('--border');
+        const out = { bg: ratio(border, rgb('--bg')), surface: ratio(border, rgb('--surface')), tint: ratio(border, rgb('--tint')) };
+        probe.remove();
+        return out;
+      });
+      for (const [bgName, r] of Object.entries(ratios)) expect(r, `--border on --${bgName} [${scheme}]`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   test('how-it-works', async ({ page }, testInfo) => {
     await page.goto('/how-it-works.html');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
