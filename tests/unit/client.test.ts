@@ -18,6 +18,10 @@ class FakeWorker {
   hold = false;
   /** Output size multiplier the fake uses (the real worker returns input * entry.scale). */
   outScale = 2;
+  /** Reported shapeWarmupMs on 'done' (M1: first use of a smaller tile shape). */
+  shapeWarmupMs = 0;
+  /** When set, the 'done' buffer has this many bytes instead of width * height * 4 (L3). */
+  badBytes: number | null = null;
   /** When set, the next load answers with this error. */
   failLoad: { code: 'load-failed' | 'out-of-memory'; message: string } | null = null;
 
@@ -58,9 +62,9 @@ class FakeWorker {
       if (this.hold) return;
       const w = msg.width * this.outScale;
       const h = msg.height * this.outScale;
-      const out = new Uint8ClampedArray(w * h * 4).fill(200);
-      this.emit({ type: 'done', id: msg.id + 1000, width: 1, height: 1, pixels: new ArrayBuffer(4), enhanceMs: 1, numTensors: 24 });
-      this.emit({ type: 'done', id: msg.id, width: w, height: h, pixels: out.buffer, enhanceMs: 1234, numTensors: 24 });
+      const out = new Uint8ClampedArray(this.badBytes ?? w * h * 4).fill(200);
+      this.emit({ type: 'done', id: msg.id + 1000, width: 1, height: 1, pixels: new ArrayBuffer(4), enhanceMs: 1, shapeWarmupMs: 0, numTensors: 24 });
+      this.emit({ type: 'done', id: msg.id, width: w, height: h, pixels: out.buffer, enhanceMs: 1234, shapeWarmupMs: this.shapeWarmupMs, numTensors: 24 });
     } else if (msg.type === 'abort') {
       const job = this.sent.find((s) => s.msg.type === 'enhance' && s.msg.id === msg.id);
       if (job) this.emit({ type: 'aborted', id: msg.id, numTensors: 24 });
@@ -129,6 +133,26 @@ describe('EnhanceClient', () => {
     expect(out.timings.warmupMs).toBe(0);
     expect(workers).toHaveLength(1); // one long-lived worker
     expect(types(workers[0]!)).toEqual(['load', 'enhance', 'load', 'enhance']);
+  });
+
+  it('adds a new tile shape warmup (M1) to warmupMs, outside enhanceMs', async () => {
+    await client.enhance(image(), 'esrgan-slim-x2', () => {}).promise;
+    workers[0]!.shapeWarmupMs = 1100;
+    const out = await client.enhance(image(), 'esrgan-slim-x2', () => {}).promise;
+    expect(out.timings.modelCached).toBe(true);
+    expect(out.timings.loadMs).toBe(0);
+    expect(out.timings.warmupMs).toBe(1100);
+    expect(out.timings.enhanceMs).toBe(1234);
+  });
+
+  it('rejects a done buffer whose length does not match width * height * 4 (L3)', async () => {
+    configure = (w) => {
+      w.badBytes = 12;
+    };
+    const err = await client.enhance(image(), 'esrgan-slim-x2', () => {}).promise.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EnhanceError);
+    expect((err as EnhanceError).code).toBe('enhance-failed');
+    expect((err as EnhanceError).message).toMatch(/buffer of 12 bytes; expected 192/);
   });
 
   it('copies the input pixels before transferring them', async () => {

@@ -14,7 +14,7 @@ import type { BackendName, FromWorker, ToWorker, WorkerErrorCode } from './messa
 export interface EnhanceTimings {
   /** Model fetch + parse; 0 when cached. */
   loadMs: number;
-  /** First-use shader compile (dummy upscale); 0 when cached. */
+  /** First-use shader compile (dummy upscale at the load shape, plus any new smaller tile shape); 0 when warm. */
   warmupMs: number;
   /** upscale + pixel readback only. */
   enhanceMs: number;
@@ -134,11 +134,19 @@ export class EnhanceClient {
           `Unexpected output ${done.width}x${done.height}; expected ${input.width * entry.scale}x${input.height * entry.scale}`,
         );
       }
+      // Kenji P4 review L3: check the buffer too, so a short/long buffer is an EnhanceError, not a RangeError.
+      if (done.pixels.byteLength !== done.width * done.height * 4) {
+        throw new EnhanceError(
+          'enhance-failed',
+          `Unexpected output buffer of ${done.pixels.byteLength} bytes; expected ${done.width * done.height * 4}`,
+        );
+      }
       return {
         image: makeImage(done.width, done.height, new Uint8ClampedArray(done.pixels)),
         timings: {
           loadMs: loaded.loadMs,
-          warmupMs: loaded.warmupMs,
+          // Includes a first-use tile-shape warmup (inputs with a side < patchSize), M1.
+          warmupMs: loaded.warmupMs + done.shapeWarmupMs,
           enhanceMs: done.enhanceMs,
           modelCached: loaded.cached,
           modelBytes: entry.downloadBytes,

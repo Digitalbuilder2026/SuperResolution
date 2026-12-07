@@ -50,6 +50,11 @@ export type FromWorker =
       pixels: ArrayBuffer;
       /** upscale() + pixel readback (await data()) only. */
       enhanceMs: number;
+      /**
+       * Shader warmup for a tile shape not seen before (an input side < patchSize gives a
+       * min(patchSize, side) tile), run BEFORE the enhance timer; 0 when the shape was already warm.
+       */
+      shapeWarmupMs: number;
       /** Must equal baselineTensors. */
       numTensors: number;
     }
@@ -57,6 +62,16 @@ export type FromWorker =
   | { type: 'error'; id?: number; code: WorkerErrorCode; message: string };
 
 export type WorkerErrorCode = 'load-failed' | 'enhance-failed' | 'out-of-memory' | 'bad-request';
+
+/**
+ * The tile shape UpscalerJS uses for an input: min(patchSize, side) per axis, so an input side
+ * shorter than patchSize gives a smaller tile than the one warmed up at load. Kenji P4 review M1:
+ * a new shape costs a second shader compile (2.1 s vs 0.94 s on a repeat run, x2, Test mode), so the
+ * worker warms each new shape once, outside the enhance timer (reported as shapeWarmupMs).
+ */
+export function tileShape(patchSize: number, height: number, width: number): [number, number] {
+  return [Math.min(patchSize, height), Math.min(patchSize, width)];
+}
 
 /** Exhaustiveness helper: an unhandled message variant becomes a compile error. */
 export function assertNever(x: never): never {
@@ -139,4 +154,54 @@ export function classifyError(message: string, phase: 'load' | 'enhance'): Worke
     return 'out-of-memory';
   }
   return phase === 'load' ? 'load-failed' : 'enhance-failed';
+}
+
+// ---- Bicubic "Before" worker (P4) -------------------------------------------------------------
+// The Before image (cv2 INTER_CUBIC enlargement, src/lib/bicubic.ts) used to be computed on the
+// main thread after the AI result: 1.5-2.3 s in one task for 1024 px at 4x (docs/perf.md, P4).
+// It now runs in its own small worker (bicubic.worker.ts, no tfjs), in parallel with the enhance.
+
+/** Largest Before image the bicubic worker will produce (4096 x 4096 = slim 1024 px at 4x fits). */
+export const MAX_BICUBIC_OUTPUT_PIXELS = 4096 * 4096;
+
+/** Main thread -> bicubic worker */
+export interface BicubicRequest {
+  type: 'bicubic';
+  id: number;
+  width: number;
+  height: number;
+  /** Integer enlargement factor, 1..8. */
+  scale: number;
+  /** RGBA, Uint8, length = width * height * 4. Transferred. */
+  pixels: ArrayBuffer;
+}
+
+/** Bicubic worker -> main thread */
+export type BicubicReply =
+  | {
+      type: 'bicubic-done';
+      id: number;
+      width: number;
+      height: number;
+      /** RGBA, Uint8, length = width * height * 4. Transferred. */
+      pixels: ArrayBuffer;
+      /** Time spent in upscaleBicubic, in the worker. */
+      ms: number;
+    }
+  | { type: 'bicubic-error'; id?: number; message: string };
+
+/** Runtime shape check for the bicubic worker (same rules as isToWorker). */
+export function isBicubicRequest(x: unknown): x is BicubicRequest {
+  if (!isObj(x) || x.type !== 'bicubic') return false;
+  if (!isNonNegInt(x.id) || !isPosInt(x.width) || !isPosInt(x.height) || !isPosInt(x.scale)) return false;
+  const w = x.width as number;
+  const h = x.height as number;
+  const s = x.scale as number;
+  return (
+    s <= 8 &&
+    w * h <= MAX_PIXELS &&
+    w * s * h * s <= MAX_BICUBIC_OUTPUT_PIXELS &&
+    x.pixels instanceof ArrayBuffer &&
+    x.pixels.byteLength === w * h * 4
+  );
 }

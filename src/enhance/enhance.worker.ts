@@ -17,7 +17,7 @@ import * as tf from '@tensorflow/tfjs';
 import Upscaler, { AbortError } from 'upscaler';
 import { loadModelDefinition } from './definitions';
 import { getModel, type ModelId } from './registry';
-import { assertNever, classifyError, isAllowedModelUrl, isToWorker, type BackendName, type FromWorker, type ToWorker } from './messages';
+import { assertNever, classifyError, isAllowedModelUrl, isToWorker, tileShape, type BackendName, type FromWorker, type ToWorker } from './messages';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -29,6 +29,20 @@ interface Loaded {
   patchSize: number;
   padding: number;
   baselineTensors: number;
+  /** Tile shapes ("HxW") whose shaders are compiled: patchSize x patchSize after load, plus any smaller ones. */
+  warmShapes: Set<string>;
+}
+
+/** Dummy upscale at the given tile shape (same options), so its shaders compile. Returns ms. */
+async function warmShape(upscaler: UpscalerInstance, h: number, w: number, patchSize: number, padding: number): Promise<number> {
+  const t0 = performance.now();
+  const dummy = tf.zeros([h, w, 3], 'int32') as tf.Tensor3D;
+  try {
+    await upscaleToRgb(upscaler, dummy, { patchSize, padding });
+  } finally {
+    dummy.dispose();
+  }
+  return performance.now() - t0;
 }
 
 let loaded: Loaded | null = null;
@@ -146,21 +160,18 @@ async function load(msg: Extract<ToWorker, { type: 'load' }>): Promise<void> {
     // Warmup: one real upscale of a dummy input with the same patch shape and options.
     // Measured: upscaler.warmup() alone left the first real enhance ~2x slower (see the
     // load-vs-enhance-timing example README).
-    const w0 = performance.now();
-    const dummy = tf.zeros([msg.patchSize, msg.patchSize, 3], 'int32') as tf.Tensor3D;
+    let warmupMs: number;
     try {
-      await upscaleToRgb(upscaler, dummy, { patchSize: msg.patchSize, padding: msg.padding });
+      warmupMs = await warmShape(upscaler, msg.patchSize, msg.patchSize, msg.patchSize, msg.padding);
     } catch (e) {
       await upscaler.dispose().catch(() => undefined);
       throw e;
-    } finally {
-      dummy.dispose();
     }
-    const warmupMs = performance.now() - w0;
 
     loaded = {
       modelId: msg.modelId, upscaler, patchSize: msg.patchSize, padding: msg.padding,
       baselineTensors: tf.memory().numTensors,
+      warmShapes: new Set([`${msg.patchSize}x${msg.patchSize}`]),
     };
     post({
       type: 'loaded', modelId: msg.modelId, backend: be, cached: false,
@@ -189,6 +200,15 @@ async function enhance(msg: Extract<ToWorker, { type: 'enhance' }>): Promise<voi
   let input: tf.Tensor3D | null = null;
   let finished = false;
   try {
+    // M1: compile shaders for a new (smaller) tile shape before the enhance timer starts.
+    let shapeWarmupMs = 0;
+    const [th, tw] = tileShape(model.patchSize, msg.height, msg.width);
+    const key = `${th}x${tw}`;
+    if (!model.warmShapes.has(key)) {
+      shapeWarmupMs = await warmShape(model.upscaler, th, tw, model.patchSize, model.padding);
+      model.warmShapes.add(key);
+    }
+    if (controller.signal.aborted) return; // aborted during the shape warmup: 'aborted' is posted in finally
     performance.mark(`enhance-${id}:start`);
     // RGBA -> RGB int32 inside tidy; only the returned tensor survives.
     input = tf.tidy(() => tf.tensor3d(new Uint8Array(msg.pixels), [msg.height, msg.width, 4], 'int32').slice([0, 0, 0], [-1, -1, 3]));
@@ -221,7 +241,7 @@ async function enhance(msg: Extract<ToWorker, { type: 'enhance' }>): Promise<voi
     post(
       {
         type: 'done', id, width: res.width, height: res.height, pixels: out.buffer,
-        enhanceMs, numTensors: tf.memory().numTensors,
+        enhanceMs, shapeWarmupMs, numTensors: tf.memory().numTensors,
       },
       [out.buffer],
     );

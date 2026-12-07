@@ -13,5 +13,5 @@
     "noEmit": true
   },
   "include": ["src", "tests/unit"],
-  "exclude": ["src/enhance/enhance.worker.ts", "src/enhance/definitions.ts"]
+  "exclude": ["src/enhance/enhance.worker.ts", "src/enhance/bicubic.worker.ts", "src/enhance/definitions.ts"]
 }

@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "files": ["src/enhance/enhance.worker.ts"]
+  "files": ["src/enhance/enhance.worker.ts", "src/enhance/bicubic.worker.ts"]
 }
