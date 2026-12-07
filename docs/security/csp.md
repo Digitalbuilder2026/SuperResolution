@@ -43,8 +43,10 @@ DOC_CSP is the same, with `script-src 'none'`, `worker-src 'none'` and `connect-
 - No report-only mode and no `report-to` (no endpoint on a static Space).
 - Whether HF static Spaces allow a header-delivered CSP is **unverified**. The meta CSP stays either way.
 
-### 1.5 Limit: the meta CSP does not cover the worker (verified in Chromium, 2026-12-07)
-All model loading and inference happen in the module worker (`src/enhance/enhance.worker.ts`). Under CSP Level 3 and the HTML worker rules, a dedicated worker loaded from a same-origin http(s) URL takes its policy from the worker script's own response headers; only `blob:` and `data:` workers inherit. Our worker is served without a CSP header, so it is **unrestricted** by the page's meta CSP.
+### 1.5 Limit: the meta CSP does not cover either worker (verified in Chromium, 2026-12-07)
+The app has two module workers: the enhance worker (`src/enhance/enhance.worker.ts`), which does all model loading and inference, and the bicubic worker (`src/enhance/bicubic.worker.ts`), which does the bicubic resize. Under CSP Level 3 and the HTML worker rules, a dedicated worker loaded from a same-origin http(s) URL takes its policy from the worker script's own response headers; only `blob:` and `data:` workers inherit. Both workers are served without a CSP header, so **both are unrestricted** by the page's meta CSP.
+
+The bicubic worker is covered by SEC-3 condition 3: it has no network calls, no imports of other code and no `eval`. Ines verified this on 2026-12-07 (`docs/security/review-v0.1.md` §6.3). The e2e network guard also covers it: in Chromium, `page.on('request')` sees requests made from inside workers, and a `fetch` from inside each worker to `127.0.0.1:4198` was seen (review §6.3, "New evidence").
 
 **Verified on 2026-12-07 in Chromium.** A same-origin module worker without its own CSP header is not restricted by the page's meta CSP. The same probes were blocked in the page and succeeded in the worker: `fetch` to a second origin, dynamic `import()` from it, `WebAssembly.compile` and `eval`. Evidence: `docs/security/review-v0.1.md` §1 (finding SEC-3). **Firefox and Safari are untested.** The controls below therefore do not rely on the CSP, and all three stay mandatory:
 - **W-1:** Every model definition passed to `new Upscaler({ model })` has a non-empty `path`. UpscalerJS 1.0.0 falls back to `https://cdn.jsdelivr.net` and then `https://unpkg.com` when `path` is missing (`node_modules/upscaler/dist/browser/esm/upscalerjs/src/browser/loadModel.browser.js`, `fetchModel`, lines 17-36). Never construct `new Upscaler()` without a `model`: that loads `@upscalerjs/default-model` from the CDN.
@@ -160,7 +162,7 @@ Release gate: any open High or Critical item blocks the release (SR-081).
 - No Blob workers in the runtime ESM; `upscaler` uses `toDataURL()` only for `output: 'base64'` (we use `'tensor'`).
 - Scratch Vite 8.4.1 multi-page build with the plugin: CSP meta first in `<head>` on every page, 0 inline scripts/styles, worker emitted as a file; dev mode has no CSP meta.
 - Not verified on 2026-12-04: browser enforcement, worker CSP inheritance, HF response headers, upstream weight licences.
-- Update 2026-12-07: worker CSP inheritance is now **verified in Chromium** (page CSP does not restrict the same-origin module worker; see `docs/security/review-v0.1.md` §1). Upstream weight licences were checked in the same review (§2 H3). Browser enforcement in Firefox and Safari, and HF response headers, are still not verified.
+- Update 2026-12-07: worker CSP inheritance is now **verified in Chromium** (page CSP does not restrict the same-origin module workers; see `docs/security/review-v0.1.md` §1). This applies to both workers: the enhance worker and the bicubic worker (`src/enhance/bicubic.worker.ts`). The bicubic worker is covered by SEC-3 condition 3 (no network, imports or eval; verified by Ines 2026-12-07, review §6.3) and by the e2e network guard, which in Chromium also sees requests made from inside workers (review §6.3, "New evidence"). Upstream weight licences were checked in the same review (§2 H3). Browser enforcement in Firefox and Safari, and HF response headers, are still not verified.
 
 ## 7. P1 desk-review findings (plan §4.4, §4.7, §5.2)
 | ID | Severity | Finding | Fix | Owner |
