@@ -32,6 +32,10 @@ jobs:
         run: npm test
       - name: Build (prebuild copies model weights into dist/models)
         run: npm run build
+      - name: Weights lock is up to date (G4)
+        run: git diff --exit-code docs/weights.lock
+      - name: Space card has no app_build_command (G5)
+        run: "! grep -q 'app_build_command' space/README.md"
       - name: Check model weights are in dist/
         run: |
           test -f dist/index.html

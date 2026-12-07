@@ -118,9 +118,9 @@ The app is a public static Space. **Deployment is postponed**, and the workflow 
 2. **Add the token (one time).** Create a fine-grained token with write access to that Space only. In GitHub, go to Settings > Secrets and variables > Actions and add it as the repository secret `HF_TOKEN`.
 3. **Check `main`.** Make sure CI is green on `main`. Check that `npm ls @tensorflow/tfjs` shows a single 4.11.0.
 4. **Run the workflow.** In GitHub, go to Actions > "Deploy to Hugging Face Space" > Run workflow. Pick `main`, or a `vX.Y.Z` tag to roll back. Manual dispatch works only after the workflow file is on the default branch.
-5. **What the job does.** It fails early if the token or the Space is missing. Otherwise it builds, runs the unit tests, uploads `dist/` plus `space/README.md` and `version.txt` with `hf upload ... --delete="*"`, then polls the live URL.
+5. **What the job does.** It fails early if the token or the Space is missing. Otherwise it builds, runs the unit tests, uploads `dist/` plus `space/README.md` and `version.txt` with `hf upload ... --delete="*"`, then polls the live URL until `version.txt` shows the deployed commit and the page returns HTML. This smoke test does not run an enhance, and the deploy job does not run the Playwright e2e tests (CI does), so step 6 is still a manual check.
 6. **Check the result** at <https://digitalbuilder2026-superresolution.hf.space>. Confirm the page loads and a 2x enhance works. In the browser's Network tab, check that all requests go to the same origin.
-7. **Roll back.** Run the workflow again with the previous tag as the ref.
+7. **Roll back.** Run the workflow again with the previous tag as the ref. GitHub runs the workflow file from the chosen ref, so the tag must already contain `.github/workflows/deploy.yml` and `space/README.md`. Tag the first release (`v0.1.0`) only after both are on `main`.
 8. **Confirm the URL.** After the Space exists, confirm the live URL form in the Space's "Embed this Space" menu.
 9. **Release.** Releases use semver tags (`vX.Y.Z`). Release notes go in `docs/releases.md`.
 
