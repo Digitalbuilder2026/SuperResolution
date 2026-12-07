@@ -15,3 +15,5 @@ One line per handoff. The orchestrator (main session) relays every handoff: expe
 | 9 | P1 | project-lead (Margo) | accessibility-compat-tester (Sam) | SR-070 a11y checklist + axe/keyboard specs | docs/qa/a11y-checklist.md, tests/a11y/ |
 | 10 | P1 | project-lead (Margo) | security-privacy-reviewer (Ines) | SR-080 CSP + threat checklist | docs/security/csp.md |
 | 11 | P1 | project-lead (Margo) | devops-release-engineer (Otto) | SR-085 CI/deploy workflows, Space card | .github/workflows/{ci,deploy}.yml, space/README.md |
+| 12 | P1 | security-privacy-reviewer (Ines) | orchestrator → frontend, perf, cv-ml, QA, devops, research, project-lead | CSP plugin, worker controls W-1..W-3, F1-F3, G4, checklist A–H | docs/security/csp.md (written by orchestrator; Ines is read-only) |
+| 13 | P2 | orchestrator (Margo's plan) | technical-writer (Clara) | SR-052 README with Otto's deploy steps, LICENSE, Resources sample sources | README.md, LICENSE, resources.html |
