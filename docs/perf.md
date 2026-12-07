@@ -1,7 +1,8 @@
 # Performance notes
 
 Owner: browser-performance-engineer (Priya). Budgets: `.claude/skills/performance-profiling/SKILL.md`.
-Status: P1 worker smoke run, P4 review of the integrated app (main at a66ff96). Real-GPU numbers are still to come.
+Status: P1 worker smoke run, P4 review of the integrated app (main at a66ff96), wave-2 re-measure of the fixes on main
+(f017aa1, see the last section). Real-GPU numbers are still to come.
 
 ## How to read these numbers
 Everything below so far was measured in **headless Chromium 158 on SwiftShader** (a software GPU on the CPU,
@@ -70,13 +71,13 @@ Where the 2.8 s goes (CDP CPU profile, 1024 px 4x): `resizeBicubic` 1533 ms self
 works. Measured with a harness page: 1024 px 4x took 1543-1766 ms in the worker with **no long task** on the main thread
 and frames kept coming (largest frame gap 25-45 ms); output byte-identical to the main-thread `upscaleBicubic`;
 768 px 4x 841 ms, no long task. The UI change in `src/main.ts` (and the optional one in `src/ui/dom.ts`) is Tomás's; the
-patches above were measured on a scratch copy of the app, not on `main`.
+patches above were measured on a scratch copy of the app, not on `main`. **Re-measured on `main` (f017aa1) in wave 2: pass**, see below.
 
 **Test mode** has a separate long task: 245 ms (256 px upload) to 310 ms (1024 px upload) when the result arrives. The
 profile puts it in SSIM (`lib/metrics.ts`: the Gaussian filter 198 ms and its reflect-index helper 49 ms, two SSIMs per run).
 The bicubic in Test mode is small (truth capped at 256 px, 13 ms). Handed to cv-ml-engineer.
 
-**SSIM fix (Kenji, 2026-12-07, `src/lib/metrics.ts`, not yet re-measured in the real app).** skimage filters the whole
+**SSIM fix (Kenji, 2026-12-07, `src/lib/metrics.ts`; re-measured in the real app in wave 2: pass, see below).** skimage filters the whole
 plane with `reflect` borders, then crops 5 px (the filter radius) off the SSIM map before the mean. Every kept pixel's
 11x11 window is fully inside the image, so reflected values never reach the result. `ssim()` now does only that work:
 a horizontal 11-tap pass over the interior columns of every row (x, y, x², y², xy in one loop), then a vertical 11-tap
@@ -97,8 +98,9 @@ time, 1st call (cold JIT, which is what Test mode pays) and 5th call, 3 pages:
 | 256 x 256 (Test-mode cap) | 136 -> **31 ms** | 129-138 -> **51-55 ms** | 110-177 -> **17-31 ms** |
 
 Two SSIMs per Test-mode result at the 256 px cap: about 260 ms before, about 70-90 ms after (first + second call),
-on the main thread. Still to do (Priya): re-measure the long task in the real app. If it is still too long on slow
-phones, run `scoreTestCase` in the bicubic worker; the code is pure and has no DOM dependency.
+on the main thread. Re-measured in the real app in wave 2 (below): the Test-mode long task is now at most 141 ms.
+If it is still too long on slow phones, `scoreTestCase` can move into the bicubic worker; the code is pure and has no
+DOM dependency.
 
 ### Memory through the real UI (sample 1, 128 x 85, Fast 2x, real worker)
 | Step | numTensors | Notes |
@@ -136,7 +138,69 @@ warmup time). Test mode x2 on sample 1 (small 64 x 42, tile 42 x 64), first run 
 - with the fix (scratch build of this tree): enhanceMs **1213 vs 951**, shapeWarmupMs 1866 on the first run, 0 on the second;
   numTensors 24 throughout. The remaining 1.3x on the first run is not explained yet (to recheck on a real GPU).
 
+## Wave-2 re-measure on main (2026-12-07, f017aa1)
+Same setup as the P4 review: built `dist/` (`main-BEGNPmKZ.js`) served by the shared `vite preview` at 127.0.0.1:4173,
+Playwright 1.63.0 `chromium.launch()` (headless Chromium 158), **SwiftShader** GL, 4 vCPU. The host was shared with other
+agents (load average up to 5.4 on 4 cores during the runs), so GPU timings are noisier than usual and are **not benchmarks**.
+Main-thread long tasks are CPU work and are the figures the verdicts rest on. Scripts (scratch, not committed):
+`/tmp/claude-0/s/384962249436/scratchpad/priya-p4/` (`bicubic-longtask.mjs`, `startup.mjs`, `memory-ui.mjs`, `m1.mjs`).
+
+### Verdicts
+| Item | a66ff96 (P4) | f017aa1 (wave 2) | Budget | Verdict |
+|---|---|---|---|---|
+| Long task, 1024 px Fast 4x (stubbed worker) | 2836 ms | **97 / 117 / 125 ms** | none > 200 ms | **pass** |
+| Long task, 768 px Balanced 4x (stubbed worker) | 932 ms | **56 / 62 / 71 ms** | none > 200 ms | **pass** |
+| Long task, Test mode, 256 px upload | 245 ms | **79-141 ms** (x2: 116 / 141 / 113, x4: 79 / 104 / 130) | none > 200 ms | **pass** |
+| Long task, Test mode, 128 px upload | not measured | **0-74 ms** (x2: none / none / 62, x4: none / 74 / 67) | none > 200 ms | **pass** |
+| JS before first Enhance | 11.3 KB gz | **12.3 KB gz** (`main` 34.1 KB raw) + CSS 2.6 KB gz + HTML 3.5 KB gz | < 200 KB gz | **pass** |
+| First contentful paint (3 cold loads) | 52 / 68 / 160 ms | **92 / 588 / 128 ms** | < 1.5 s | **pass** (588 ms during host load) |
+| tfjs only after first Enhance | yes | **yes** (3 of 3 loads) | lazy | **pass** |
+| numTensors, 3 enhances + 1 cancel | 24 throughout | **24 throughout** (2 runs) | back to baseline | **pass** |
+| M1: Test-mode first vs repeat enhance | 1213 vs 951 ms | **1115/912, 1043/1071, 1195/1116 ms** | (no budget) | **fixed**: within noise |
+
+Not covered here: the `esrgan-slim` 4x 512 px time budgets (< 5 s desktop, < 20 s phone) need a real GPU; SwiftShader
+cannot say anything about them. No Lighthouse score (not available in this environment).
+
+### Details
+**Bicubic "Before" off the main thread (stubbed worker, Normal mode).** Each long task is the single one at the end of the
+run, when the result is drawn: 1024 px at 1737-2183 ms after the click, 768 px at 1037-1092 ms. Click to result was
+1959-2424 ms (1024 px) and 1335-1337 ms (768 px); with the stub answering at once, that time is the bicubic worker's,
+which runs on another core with no long task. In the real app the bicubic runs while the model works, so it adds nothing
+to click-to-result unless the enhance is faster than the bicubic. The 1024 px figures match the scratch measurement with
+the `drawToCanvas` change (105-114 ms), so the `as Uint8ClampedArray<ArrayBuffer>` cast in `src/ui/dom.ts` does what the
+proposed diff did. It is a type-only assertion (no runtime copy or conversion), and nothing in `src/` creates a
+`SharedArrayBuffer` (the page is not cross-origin isolated, so it could not anyway), so the cast is safe.
+
+**Test mode (stubbed worker).** The stub replies at once, so the prepare work at the click (downscale + bicubic) and the
+scoring at the result (PSNR + two SSIMs) fall close together; the longest task is 62-154 ms after the click. With the real
+worker they are separated by the enhance, so each task is shorter than or equal to what is shown here: these figures are
+an upper bound.
+
+**Startup.** Requests before the Enhance click: the page, `main-*.js`, the CSS and `samples/chelsea-128.png` only. After the
+click: `bicubic.worker-*.js` (1.4 KB gz), `enhance.worker-*.js` (298 KB gz, 1.9 MB raw), `x2-*.js`,
+`getModelDefinition-*.js`, `models/esrgan-slim/x2/model.json` + shard, all from 127.0.0.1. No long task during load;
+DOMContentLoaded 43-45 ms; sample click to image shown 92-119 ms.
+
+**Memory through the real UI (sample 1, 128 x 85, Fast 2x, real worker), clean sequential run:**
+
+| Step | numTensors | enhanceMs | Notes |
+|---|---|---|---|
+| model loaded + warmed (baseline) | 24 | | loadMs 43, warmupMs 3651 |
+| enhance 1 | 24 | 9912 | |
+| enhance 2 (cached) | 24 | 8126 | |
+| cancel on first progress | 24 (`aborted`) | | `aborted` 216 ms after the job started |
+| enhance 3 (cached) | 24 | 8831 | |
+
+No main-thread long task during the whole sequence. A first run that overlapped with another of my scripts gave the same
+tensor counts (24 throughout) and enhanceMs 9760 / 8307 / 8589. Enhance 1 was 1.2x enhance 2 in both runs (1.08x in P4).
+On a shared software GPU that is within what I would call noise, but I have not ruled out a first-run cost after warmup;
+recheck on a real GPU.
+
+**M1 (Test mode x2 on sample 1: small 64 x 42, tile 42 x 64).** `shapeWarmupMs` 2096 / 1968 / 1724 on the first run and
+0 on the repeat, and numTensors 24 throughout. First vs repeat enhanceMs ratio 1.22 / 0.97 / 1.07 (the P4 scratch build
+gave 1.28). The extra compile is in `shapeWarmupMs` as designed; the leftover gap I flagged in P4 no longer shows up
+consistently, so I now treat it as noise. The UI shows "Model load: 0 ms (cached)" and the repeat's enhance time.
+
 ## To do
 - A real-GPU pass, recorded with GPU/browser/OS (all enhance times above are SwiftShader).
-- After Tomás wires `BicubicClient` into `main.ts`: rerun the long-task check on the rebuilt `dist/`.
 - Lighthouse on the deployed Space.

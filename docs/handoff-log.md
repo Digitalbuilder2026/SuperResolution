@@ -59,3 +59,4 @@ One line per handoff. The orchestrator (main session) relays every handoff: expe
 | 53 | Wave 2 | orchestrator | security-privacy-reviewer (Ines) | H2 re-review + delta review of bicubic worker, release decision | docs/security/review-v0.1.md (written by orchestrator) |
 | 54 | Wave 2 | orchestrator | browser-performance-engineer (Priya) | Re-measure long tasks, startup, memory on f017aa1 | docs/perf.md |
 | 55 | Wave 2 | security-privacy-reviewer (Ines) | orchestrator → writer (Clara) SEC-12, research (Ravi) SEC-13, devops (Otto) SEC-14 + E4 post-deploy, project-lead (Margo) | Re-review: H2 closed, delta review passes, v0.1 NOT BLOCKED | docs/security/review-v0.1.md §6 (written by orchestrator) |
+| 56 | Wave 2 | browser-performance-engineer (Priya) | orchestrator → QA (Dana), a11y (Sam) real-device timings | All budgets pass on f017aa1: long tasks ≤125 ms (was 2836), startup 12.3 KB gz, no leaks, M1 fixed | docs/perf.md |
