@@ -141,6 +141,7 @@ Extra line for this warning only, after the paragraph: "Turn on Test mode to see
 | View toggle group label | View |
 | View toggles | Wipe · Before · After · Side by side |
 | Zoom toggle | Zoom 100% |
+| Zoom scroll region name (`aria-label`, only while Zoom is on; decision 2026-12-07) | Enlarged image, scrollable |
 | Result size | {W} × {H} px |
 | Model load time | Model load: 2.4 s · Model load: 31 ms · Model load: 0 ms (cached) |
 | Enhance time | Enhance: 6.1 s |

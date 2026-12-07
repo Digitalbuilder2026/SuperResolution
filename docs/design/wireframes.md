@@ -1,6 +1,6 @@
 # Wireframes and screen states: SuperResolution v0.1
 
-Owner: ux-ui-designer (Lena) · Backlog: SR-040 · Date: 2026-12-04 (rev. 2026-12-07, P4 review)
+Owner: ux-ui-designer (Lena) · Backlog: SR-040 · Date: 2026-12-04 (rev. 2026-12-07, P4 review; P4 fix round row 15)
 Implementer: frontend-engineer · Reviewers: accessibility-compat-tester, QA
 Strings: every string is in `docs/design/copy.md`. Locators: `docs/plan.md` §5.1. Adapted from `knowledge/ux-ui-designer/examples/enhance-flow-screen-states.md`.
 
@@ -33,6 +33,7 @@ One page, mobile first. Below 960 px everything stacks in the order shown in sec
 | |  PNG, JPEG, WebP or GIF, up to     | |
 | |  20 MB and 25 megapixels           | |
 | +------------------------------------+ |
+| <div id="sr-error"> (empty, alert)     |  <- directly after the drop zone
 | No image handy? Try a sample           |
 | [ Try sample 1: Chelsea ]              |
 | [ Try sample 2: Coffee ]               |
@@ -51,10 +52,9 @@ One page, mobile first. Below 960 px everything stacks in the order shown in sec
 +----------------------------------------+
 | <p id="sr-status"> (empty, visually    |
 |   hidden live region)                  |
-| <div id="sr-error"> (empty, alert)     |
 +----------------------------------------+
 ```
-Initial HTML contains `#sr-status` (`role="status" aria-live="polite" aria-atomic="true"`) and `#sr-error` (`role="alert"`), both empty, so screen readers register them before content arrives. The error slot sits directly under the controls (not at the page end) so it is visible; the status line is visually hidden.
+Initial HTML contains `#sr-status` (`role="status" aria-live="polite" aria-atomic="true"`) and `#sr-error` (`role="alert"`), both empty, so screen readers register them before content arrives. The error slot sits **directly after the drop zone block** (decision 2026-12-07, A11Y-105), in DOM order and visual order, and stays in the initial HTML. It is next to the control that caused the error and stays visible without scrolling at 320 px. The status line is visually hidden.
 
 ### Desktop (>= 960 px)
 ```
@@ -62,10 +62,10 @@ Initial HTML contains `#sr-status` (`role="status" aria-live="polite" aria-atomi
 | SuperResolution   Enhance | How it works | Resources                 |
 | Your image never leaves your device. Enhancement runs in this browser.|
 +--------------------------+-------------------------------------------+
-| h1, drop zone, samples,  |  Result area:                             |
-| Scale, Quality, Test     |   compare stage (slider)                  |
-| mode, Enhance/Cancel,    |   view toggles, result size, timings      |
-| scope note, errors       |   honesty warning, Test results, Export   |
+| h1, drop zone, errors,   |  Result area:                             |
+| samples, Scale, Quality, |   compare stage (slider)                  |
+| Test mode, Enhance/     |   view toggles, result size, timings      |
+| Cancel, scope note       |   honesty warning, Test results, Export   |
 +--------------------------+-------------------------------------------+
 ```
 
@@ -80,17 +80,17 @@ Markup exactly as plan §5.3. Rules:
 
 | # | State | What the user sees | Copy source | Focus / announce |
 |---|---|---|---|---|
-| S0 | Empty | Drop zone, samples row, Scale, Quality and Test mode all **enabled** (decision 2026-12-07: keyboard users must reach them, and choices made first are kept); only Enhance is disabled, with the visible hint "Choose an image or a sample first." | copy §3, §4 | Tab order: skip link, nav, Choose image, sample-1, sample-2, Scale, Quality, Test mode (Enhance is skipped while disabled) |
+| S0 | Empty | Drop zone, samples row, Scale, Quality and Test mode all **enabled** (decision 2026-12-07: keyboard users must reach them, and choices made first are kept); only Enhance is disabled, with the visible hint "Choose an image or a sample first." | copy §3, §4 | Tab order: skip link, nav, Choose image, sample-1, sample-2, Scale, Quality, Test mode (Enhance is skipped while disabled; `#sr-error` is empty and not focusable). Agreed with accessibility-compat-tester (Sam) |
 | S1 | Drag over, valid | Zone border 3 px `--focus`, tinted background, heading becomes "Drop to load image" | copy §3 | none (visual only) |
 | S1b | Drag over, not an image | Zone border `--danger` plus warning icon plus text "Only PNG, JPEG, WebP or GIF images" | copy §3 | none |
-| S2 | Rejected | Zone back to S0; error card in `#sr-error` (test id `upload-error`) | copy §6.1 | Alert announced; focus moves to the error heading; Choose image still reachable next |
+| S2 | Rejected | Zone back to S0; error card in `#sr-error` (test id `upload-error`) | copy §6.1 | `#sr-error` sits directly after the drop zone and keeps `role="alert"` (double-speech check deferred, A11Y-104). Focus moves to the error heading (`tabindex="-1"`); the next Tab reaches Choose image, then the samples |
 | S3 | Loaded | Thumbnail (alt "Original upload"), "{name}, {w} × {h} px", "Replace image"; controls enabled; no scale is disabled; an input above the model's `maxInputEdge` is reduced at Enhance time and the result area says so (copy §4 "Image reduced") | copy §3, §4 | `#sr-status`: "Image loaded, {w} by {h} pixels."; focus stays where the user acted (Enhance is next in Tab order after controls) |
 | S3w | Loaded, longest side < 64 px | S3 plus the honesty warning card (`honesty-warning`) above Enhance; Enhance has `aria-describedby` pointing at it | copy §4 | Static text, not live; read when focus reaches Enhance |
 | S4 | Model downloading (first run) | Indeterminate `<progress>` (no `value`) named "Model download progress", label text, Cancel | copy §5 | `#sr-status`: "Downloading model." once |
 | S5 | Enhancing | `<progress max=100 value=n>` named "Enhancement progress" with "n%" text, Cancel, result area `aria-busy="true"`; Enhance disabled | copy §5 | `#sr-status`: "Enhancing {scale}× with {quality}." once, not each %; focus stays on Cancel |
 | S6 | Cancelled | Progress hidden, settings and image kept, Enhance enabled again | copy §5 | Status message; focus returns to Enhance |
 | S7 | Error | Error card in `#sr-error` with message and actions (Try again, Try a smaller scale) | copy §6.2, §6.3 | Alert; focus moves to error heading |
-| S8 | Done | Compare stage, view toggles, result size, timings, honesty warning (if triggered), Export panel | copy §5, §7 | `#sr-status`: "Done. {W} by {H} pixels in {totalS} seconds."; focus moves to the "Result" heading (`tabindex="-1"`) |
+| S8 | Done | Compare stage, view toggles, result size, timings, honesty warning (if triggered), Export panel | copy §5, §7 | `#sr-status`: "Done. {W} by {H} pixels in {totalS} seconds."; focus moves to the "Result" heading (`tabindex="-1"`). Zoom behaviour: section 5.1 |
 | S9 | Done, Test mode | S8 plus Test results table | copy §8 | Status: "Done. Test results are ready." |
 
 Small-input handling note: the honesty warning uses `needsHonestyWarning(img)` only (longest side < 64 px). The example's "scale >= 4x" trigger is dropped for v0.1 (user decision of 2026-12-04, plan PL-06 and the 64 px rule). Result area always carries the scope note and timings; the warning is conditional.
@@ -176,6 +176,14 @@ The progress element is a real `<progress>` with a visible text label (`aria-lab
 | Nothing is uploaded.                   |
 +----------------------------------------+
 ```
+Zoom on (S8 variant, 360 px): the stage is wider than the column and scrolls inside its own region.
+```
+| View: [Wipe][Before][After][Side by side] [Zoom 100% (pressed)]
+| +--region "Enlarged image, scrollable"--+ |  <- tabindex=0, focus ring
+| |  part of the 100% image ...  <>|...   | |  <- grip <> is its own drag target
+| +--------------------------------------+ |
+```
+
 Second run, same model: "Model load: 0 ms (cached)" with detail line "Loaded from cache." Switching to a different quality or scale loads another model: it shows a real time and "Downloaded X MB." again if not cached.
 Timings render as a `<dl>` so screen readers keep pairs together; the visible text is exactly `Model load: {value}` and `Enhance: {value}` inside the `time-load` and `time-enhance` elements. Never show a combined total without the split. Values come from `loadMs`, `cached`, `enhanceMs` of the pipeline; `formatMs` formats them (under 1000 ms: "840 ms", else "2.4 s").
 
@@ -241,10 +249,20 @@ The `<progress>` keeps its `aria-label` ("Model download progress" or "Enhanceme
 - Left of the divider shows **Before = bicubic**, right shows **After = AI**, both at output size, drawn with the same smoothing so only the method differs. Value = % of width showing Before.
 - Handle: `role="slider"`, `aria-valuemin=0`, `aria-valuemax=100`, `aria-valuenow`, `aria-valuetext="{n}% Before (bicubic), {100-n}% After (AI)"`, **`aria-label="Comparison divider"`** (the plan's name wins over the older example name).
 - Keyboard: Left/Down -5, Right/Up +5, PageDown/PageUp -/+25, **Home = 0 (all After)**, **End = 100 (all Before)**; `preventDefault` so the page does not scroll. Clamp to 0-100.
-- Pointer/touch: pointer down anywhere on the stage moves the divider, `setPointerCapture`; stage `touch-action: pan-y`, grip `touch-action: none`; grip hit area 44 x 44 px.
+- Pointer/touch, **Zoom off**: pointer down anywhere on the stage moves the divider, `setPointerCapture`; stage `touch-action: pan-y`, grip `touch-action: none`; grip hit area 44 x 44 px. Zoom on: section 5.1.
 - Focus ring: two tones (2 px white + 2 px `#111`) so it shows on any photo.
 - No motion beyond dragging; respect `prefers-reduced-motion` (no grip animation).
 - "Side by side" stacks vertically below 640 px, side by side from 640 px; the slider is removed from the tab order in Before/After/Side by side views.
+
+### 5.1 Zoom 100% (decision 2026-12-07, A11Y-102 / U-04)
+| | Zoom off (unchanged) | Zoom on |
+|---|---|---|
+| Mouse | Press and drag anywhere on the stage moves the divider | Drag on the stage **pans** it (scrolls the region); the divider moves only when the drag starts on the divider grip |
+| Touch | Vertical swipe scrolls the page, horizontal drag moves the divider (`touch-action: pan-y`) | One-finger drag pans the stage (`.stage.zoom` uses `touch-action: auto`); the grip keeps `touch-action: none` and moves the divider |
+| Keyboard | Slider keys on the divider (section 5) | Tab reaches two stops: the scroll region, then the divider. Region focused: arrows, PageUp/PageDown, Home/End scroll it (browser default). Divider focused: slider keys as in section 5 |
+| Scroll region | none | `.stage-scroll` gets `tabindex="0"`, `role="region"`, `aria-label="Enlarged image, scrollable"`; all three removed when Zoom turns off |
+| Focus ring | n/a | Same two-tone ring as the divider on the region |
+Toggling Zoom keeps focus on the Zoom button. The divider keeps its value while panning. Real-phone check of touch panning is still open.
 
 ## 6. Interaction details
 | Interaction | Behaviour |
@@ -256,6 +274,7 @@ The `<progress>` keeps its `aria-label` ("Model download progress" or "Enhanceme
 | Change Scale/Quality after a result | Result stays visible, labelled with the settings that produced it; Enhance is ready for a new run. |
 | Enhance while busy | Disabled; no queued jobs. |
 | Cancel | Aborts the worker job, shows S6 and keeps image and settings. |
+| Zoom on | Pan by drag, touch or keys (section 5.1); the divider moves only from its own grip or slider keys. |
 | Test mode on | Helper text visible; Enhance runs `prepareTestCase` first; S9 on success. |
 | Reload | Nothing is stored; no cookies, no storage of images. |
 

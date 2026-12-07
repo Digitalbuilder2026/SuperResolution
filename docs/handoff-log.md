@@ -49,3 +49,4 @@ One line per handoff. The orchestrator (main session) relays every handoff: expe
 | 43 | P4 fix | browser-performance-engineer (Priya) | cv-ml-engineer (Kenji) | SSIM main-thread long task → separable filter | src/lib/metrics.ts, docs/perf.md |
 | 44 | P4 | project-lead (Margo) | orchestrator → Tomás, Clara, Lena, Dana (wave 1); Dana, Sam, Ines (wave 2) | SEC-3 accepted with 4 conditions; zoom/error-position decisions; fix list + v0.2 deferrals | docs/decisions.md, docs/status.md, docs/traceability.md |
 | 45 | P4 fix | technical-writer (Clara) | orchestrator → a11y (Sam) wave 2, frontend (Tomás) base.css href check | Skip links on docs pages; Licences + Blau & Michaeli links; README known gap + not-yet-included | how-it-works.html, resources.html, README.md |
+| 46 | P4 fix | ux-ui-designer (Lena) | orchestrator → frontend (Tomás), a11y (Sam) | Wireframes S0/S2/S8 per decisions; zoom region label "Enlarged image, scrollable" | docs/design/{wireframes,copy}.md |
