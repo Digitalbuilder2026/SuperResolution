@@ -4,13 +4,17 @@
 //
 // Tiling and input caps (measured 2026-12-04, cv-ml-engineer P1 report; tfjs 4.11.0 cpu
 // backend in Node, esrgan-slim x2 on a 96x96 textured input, tiled vs untiled output):
-// - patchSize 64: one fixed tile size for every model, so WebGL compiles shaders for
+// - patchSize 64: one fixed tile shape for every model, so WebGL compiles shaders for
 //   one shape (warm up with the same value) and per-tile GPU memory stays bounded on
-//   phones. A 128 px sample gives 4 tiles, so the progress bar moves.
+//   phones. In upscaler 1.0.0 (image-utils.js, get1DPatch) the padding lies INSIDE the
+//   64 px tile: the first tile advances 64 - padding px, later ones 64 - 2*padding.
+//   With padding 4 a 128 px side needs 3 tiles (128 px sample: 3x3 = 9 tiles),
+//   256 px: 5x5 = 25, 1024 px: 19x19 = 361. Inputs smaller than 64 px use one smaller tile.
 // - padding 4: padding 2 (the UpscalerJS docs' minimum) left seams of up to 18.3 grey
-//   levels (PSNR 53.3 dB vs untiled); padding 4 cut that to 4.2 levels (63.9 dB) for
-//   (72/64)^2 = 1.27x tile area instead of 1.13x. Padding 8 was near exact but 1.56x.
-//   Must stay < patchSize / 2 (UpscalerJS throws otherwise).
+//   levels (PSNR 53.3 dB vs untiled); padding 4 cut that to 4.2 levels (63.9 dB). Cost:
+//   about (64/56)^2 = 1.31x tiles for large images vs (64/60)^2 = 1.14x with padding 2.
+//   Padding 8 was near exact but (64/48)^2 = 1.78x. Must stay < patchSize / 2
+//   (UpscalerJS throws otherwise).
 // - maxInputEdge: slim 1024 (upscalerjs-api skill default), so the output long side
 //   is at most 4096 px (16.8 MP at x4, Safari's canvas area limit for a square).
 //   medium 768: measured about 3.0x slim's time per input pixel (1.46 vs 0.49 ms/px,
