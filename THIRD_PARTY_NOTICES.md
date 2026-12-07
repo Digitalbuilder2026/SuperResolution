@@ -18,7 +18,7 @@ The deployed static site ships only code bundled by Vite and the self-hosted mod
 | tfjs runtime helpers: `long`, `seedrandom`, `core-js`, `regenerator-runtime` | see table 2 | Apache-2.0 / MIT | see table 2 |
 | Sample images `coffee`, `chelsea` | scikit-image 0.26.0 | CC0 | see section 4 |
 
-Checked 2026-12-07 against the existing `dist/` build (`dist/assets/enhance.worker-BUA1Krv0.js`): the worker contains the `@upscalerjs/default-model` 1.0.0 definition and 8 CodeSmith LLC licence banners from `@tensorflow/tfjs-layers` (5 x 2022, 3 x 2023). Re-check after any dependency or import change.
+Checked 2026-12-07 against the current `dist/` build. The enhance worker chunk (`dist/assets/enhance.worker-*.js`; the part after the dash is a content hash that changes between builds) contains the `@upscalerjs/default-model` 1.0.0 definition and 8 CodeSmith LLC licence banners from `@tensorflow/tfjs-layers` (5 x 2022, 3 x 2023). The bicubic worker chunk (`dist/assets/bicubic.worker-*.js`) bundles only project code (`src/lib/bicubic.ts`, `src/lib/image.ts`, `src/enhance/messages.ts`, MIT) and contains no third-party code or licence banners. Re-check after any dependency or import change.
 
 The `@tensorflow/*` packages ship no `LICENSE` file in the npm tarball; the licence above is the `license` field of each `package.json`. The full Apache License 2.0 text, which covers `@tensorflow/*`, `long` and the other Apache-2.0 packages, is reproduced in section 7 of this file. No `NOTICE` file was found in any `@tensorflow/*` package in `node_modules`.
 
