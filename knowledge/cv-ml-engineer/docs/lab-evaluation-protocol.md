@@ -13,7 +13,7 @@ Applies to: lab "Computer Vision 20: Super Resolution" as published 2026-11-21; 
 - **Where networks invent (page 7):** text "RESOLUTION" shrunk to 4-px-tall letters: bicubic 16.08 dB, EDSR 14.40 dB. EDSR drew crisp letters, several of them wrong. No ground truth (the kitten, cell 7c) means no way to tell real detail from invented detail.
 
 ## What this means for SuperResolution
-- Test mode must use the lab convention (RGB, MAX 255, no Y, no crop), not the `image-quality-metrics` skill's "Y channel + border crop". The skill needs updating (owner: orchestrator / skill maintainer); until then state the convention next to every number.
+- Test mode must use the lab convention (RGB, MAX 255, no Y, no crop). The `image-quality-metrics` skill now states this (decision Option A); its earlier "Y channel + border crop" text is gone (checked 2026-12-07). State the convention next to every number.
 - Degrade with a cv2-compatible INTER_CUBIC in the browser, not canvas `drawImage` smoothing (its kernel is not specified to be INTER_CUBIC). See `../examples/bicubic-degrade-restore-baseline.md`.
 - Report two times per run: model load (`await upscaler.ready`) and enhance (`upscale()` only). The first enhance also pays shader compilation; say whether a warmup ran.
 - Show an honesty warning for tiny inputs and text/faces/plates: the result is a plausible guess, not recovered evidence. The lab gives no pixel threshold that is "safe"; letters 6 px tall were still misread, so any threshold we choose is our own policy and must be labelled as such.

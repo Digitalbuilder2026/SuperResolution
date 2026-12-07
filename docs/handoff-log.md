@@ -38,3 +38,4 @@ One line per handoff. The orchestrator (main session) relays every handoff: expe
 | 32 | P4 | frontend-engineer (Tomás) | browser-performance-engineer (Priya) | Main-thread bicubic long tasks, startup size, memory via UI | docs/perf.md, src/enhance/* |
 | 33 | P4 | perf (Priya), frontend (Tomás) | cv-ml-engineer (Kenji) | Review client fixes and Test-mode UI; PSNR in-app vs cv2; results table | docs/report/results-v0.1.md |
 | 34 | P4 review | ux-ui-designer (Lena) | orchestrator → frontend (Tomás), a11y (Sam), QA (Dana) | Approved 6 strings/decisions; findings U-01..U-09 (2 High) | docs/design/{copy,wireframes,ux-review-v0.1}.md |
+| 35 | P4 review | cv-ml-engineer (Kenji) | orchestrator → perf (Priya) M1/L2/L3, frontend (Tomás) L1/L4, a11y (Sam) L5, writer (Clara), QA (Dana); user question on Test-mode honesty warning | In-app PSNR/SSIM match cv2/skimage exactly; results table | docs/report/results-v0.1.md |
