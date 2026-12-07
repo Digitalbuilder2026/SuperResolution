@@ -10,6 +10,7 @@ Owner: devops-release-engineer (Otto). Deploys are run by hand from GitHub Actio
 - The deploy job re-runs its own gates before any upload, so it does not depend on a past CI run (and a rollback to an old tag works): licence-file check (`dist/THIRD_PARTY_NOTICES.md` containing 'TERMS AND CONDITIONS FOR USE', and `dist/LICENSE`), `npm audit --omit=dev --audit-level=high`, unit tests, Chromium e2e. CI runs the same licence check after build.
 - `space/README.md` front-matter carries `license: mit` (not listed on the Spaces config reference page; it is general repo-card metadata). Confirm the Hub accepts it at the first deploy.
 - Actions stay pinned to major tags (`@v6`, `@v7`); SHA pinning was not done because no trustworthy local source for the SHAs exists (SEC-9, optional).
+- Recommended repo setting (the user adds it, Settings > Rules or Tags > tag protection/ruleset for pattern `v*`): restrict who can create, move or delete `v*` tags, so a release tag cannot be re-pointed. The deploy job also fails any `v*` tag whose commit is not an ancestor of `origin/main` (SEC-14).
 - Tag only when `.github/workflows/deploy.yml` and `space/README.md` are in the tagged commit, because a rollback runs the workflow file from that tag.
 
 ## Rollback
