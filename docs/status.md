@@ -1,11 +1,63 @@
 # Status
 
+## 2026-12-07 — v0.1 SIGNED OFF (SR-095, with conditions)
+
+**Sign-off:** v0.1 is signed off by the project lead for release from `main`, **with the four conditions below**. The deploy itself stays postponed by the user; nothing was sent to the Hub. Decision record: `docs/decisions.md` (2026-12-07, SR-095).
+
+### Conditions (must hold; owners in brackets)
+1. **Build report first.** `docs/build-report.md` (SR-053) is written before the sign-off commit is pushed; then R19 turns ✅. (technical-writer, then project-lead ticks R19)
+2. **Push with CI green.** The orchestrator commits these sign-off docs plus the build report and pushes to `main`; GitHub CI must be `success` on that commit; then R20 turns ✅. (orchestrator)
+3. **E4 at the first deploy.** When the user unblocks SR-093, Ines checks on the live Space that only its own origin is contacted and records the response headers; any other host is High and blocks the release. Then the deploy smoke test, and R17 turns ✅. (devops-release-engineer, security-privacy-reviewer)
+4. **Test-mode honesty warning.** If the user's answer differs from today's rule (upload's longest side < 64 px), it ships as a v0.1.x change with its own test. (user decides; then ux-ui-designer copy, frontend-engineer, qa-test-engineer)
+
+### Done (evidence on `main`)
+| Gate | Result | Evidence |
+|---|---|---|
+| QA (SR-061, SR-041, SR-060) | PASS on `f017aa1`: typecheck, 127/127 unit, 45/45 Playwright + 4 new zoom/error/alt specs, SR-041 criteria 1–10, SR-060; startup JS 12.3 kB gz; tfjs only in the worker chunk | `docs/qa/test-results.md` "2026-12-07 re-run on f017aa1" |
+| Accessibility (SR-071) | 28/28 a11y tests, axe 0 serious/critical in 10 states × light/dark; A11Y-101, 102, 103, 105, 106 fixed | `docs/qa/a11y-review-v0.1.md` §6 |
+| Security (SR-081) | Not blocked: SEC-1, 2, 4, 5, 6, 10, 11 closed; SEC-12, 13, 14 fixed after the review (`4f4a63d`, `155e013`, `8625c8d`); SEC-3 accepted with controls, conditions 1–4 verified for both workers | `docs/security/review-v0.1.md` §6 |
+| Performance (SR-022) | All budgets pass: no main-thread long task > 200 ms, startup JS 12.3 kB gz, FCP < 1.5 s, tensors back at 24, Kenji M1 fixed | `docs/perf.md` "Wave-2 re-measure on main" |
+| Results and report (SR-092) | PSNR/SSIM parity with cv2/skimage exact; results table; lab report draft | `docs/report/results-v0.1.md`, `docs/report/lab-report.md` |
+| README, deploy prepared (SR-052, SR-085) | Run, use and deploy steps ("not yet deployed"); deploy workflow dispatch-only from `main`/`v*` on main, all gates rerun before upload | `README.md`, `.github/workflows/deploy.yml` |
+| CI on GitHub | `success` on `f017aa1` and every later commit through `c47c5dc` (`npm ci`, pins, typecheck, unit, build, licence files, e2e, `npm audit`) | `gh run list` 2026-12-07 |
+| Traceability | 34 rows ✅ (R6 unit-only, R18 local only, L7 doc only); R19, R20 ⬜ (conditions 1, 2); R17 ⏸; D-FUT deferred | `docs/traceability.md` |
+| Decisions at sign-off | A11Y-105b: accept "one Shift+Tab reaches Choose image" (wireframes S2 and checklist D6 reworded); A11Y-110: mouse drag-to-pan → v0.2 (wireframes §5.1/§6 reworded) | `docs/decisions.md` 2026-12-07 |
+
+### Deferred to v0.2
+| ID | What | Why |
+|---|---|---|
+| A11Y-104 | Possible double announcement of upload errors (`role="alert"` + focus) | Needs NVDA/VoiceOver to choose |
+| A11Y-107 | Repeated identical status not re-announced | Minor edge case |
+| A11Y-108 | Slider focus ring clipped by the scroll box | Still meets 2.4.7 |
+| A11Y-109 | Before/After captions overlap at 320 px with zoom | Cosmetic; info is in labels and toggles |
+| A11Y-110 | Mouse drag-to-pan on the zoomed stage | Not a WCAG gap; scrollbar, wheel, keys and touch pan (decision 2026-12-07) |
+| U-08 | `--muted` on `--danger-bg` contrast not measured | Measure in v0.2 a11y pass |
+| SEC-7 | `license: mit` in the Space front-matter | Key not documented for Spaces |
+| SEC-8, SEC-9 | Info: worker CSP header test; action pins / pip hashes / unused CDN fallback string | Info level |
+| Kenji L4 | Show download vs first-use setup in the timing detail line | L4 already met by separate timers (R7) |
+| SR-090, SR-091 | esrgan-thick "Best"; MAXIM Blurry mode | PL-01; revisit after deploy or on user request |
+| QA nits | Flat-image SSIM case; mutation check of new a11y/e2e assertions; visual-regression baselines | Not blocking (Dana, Sam) |
+
+### Open items (not closable in this environment)
+- **E4 after the first deploy** (condition 3) and the deploy smoke test; Lighthouse on the Space.
+- **Real devices and real GPUs:** every timing so far is SwiftShader; the `esrgan-slim` 4x 512 px budgets (< 5 s desktop, < 20 s phone) and the provisional `maxInputEdge` caps (slim 1024, medium 768) still need a real-GPU pass. Real-phone touch panning of the zoom region.
+- **Firefox and Safari/WebKit:** not run (Chromium only). Includes real-Safari WebP fallback (simulated today), `imageSmoothingQuality` (Kenji L5), worker CSP behaviour and guard coverage.
+- **Screen readers:** no NVDA/VoiceOver pass (blocks the A11Y-104 choice).
+- **User's pending answer:** should the honesty warning also show in Test mode when the model's input is under 64 px? Until answered, the rule stays "upload's longest side < 64 px" (condition 4).
+- **Repository settings (user):** branch/tag protection for `main` and `v*` (Ines §6.7; Otto handoff 57).
+
+### Next
+- technical-writer: SR-053 `docs/build-report.md`; refresh `docs/releases.md` "Unreleased — v0.1.0" (still says P1 state).
+- orchestrator: commit + push the sign-off docs and build report; confirm CI green; project-lead ticks R19/R20.
+- Deploy (SR-093) when the user creates the Space and adds `HF_TOKEN`.
+
+
 ## 2026-12-07 — P4 fix round
 - **Done (P4 reviews):** Ines `docs/security/review-v0.1.md` (BLOCKED on H2), Sam `docs/qa/a11y-review-v0.1.md` (0 axe violations, 2 major), Lena `docs/design/ux-review-v0.1.md` (2 High), Kenji `docs/report/results-v0.1.md` (PSNR/SSIM parity exact).
 - **Decided:** SEC-3 accepted with controls; Zoom pans (A11Y-102); `#sr-error` after the drop zone (A11Y-105); fix-round scope; QA gaps must be tested; SEC-7 deferred. See `docs/decisions.md` (2026-12-07).
 - **Doing:** Dana (QA local proof), Priya (perf, incl. Kenji M1).
 - **Awaiting user:** should the honesty warning also show in Test mode when the model's input is under 64 px? Until answered, the rule stays "upload's longest side < 64 px".
-- **Blocked:** v0.1 release on SEC-1 + SEC-2 (H2). Deploy (SR-093) still postponed by the user.
+- **Blocked:** v0.1 release on SEC-1 + SEC-2 (H2). Deploy (SR-093) still postponed by the user. *(Superseded: SEC-1/SEC-2 closed, see "v0.1 SIGNED OFF" above.)*
 
 ### P4 fix round: must-fix for v0.1
 Wave 1 runs **in parallel** (each owner edits only the files listed). Wave 2 starts when wave 1 is in.
@@ -54,7 +106,7 @@ Then project-lead sign-off (SR-095) once the traceability rows are ✅.
 | Firefox/WebKit in CI, real devices, screen readers, real GPUs | No browsers or devices here; stays in "Not verified" of each review. |
 
 ### Not triaged
-- **Kenji L1:** handed to frontend in handoff #35, but its text is not in any repo file. Orchestrator: paste Kenji's L1 finding so I can place it. Kenji's L2/L3 went to Priya and are not part of this triage.
+- **Kenji L1:** handed to frontend in handoff #35, but its text is not in any repo file. Orchestrator: paste Kenji's L1 finding so I can place it. Kenji's L2/L3 went to Priya and are not part of this triage. *(Closed: Tomás reports L1 fixed in the fix round, handoff 49.)*
 
 ## 2026-12-07
 - **Done (P1):** Otto (devops), Clara (writer), Sam (accessibility), Dana (QA), Tomás (frontend), Lena (UX), Ravi (research), Ines (security), Kenji (cv-ml: SR-010/011/031).
