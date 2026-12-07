@@ -76,6 +76,30 @@ patches above were measured on a scratch copy of the app, not on `main`.
 profile puts it in SSIM (`lib/metrics.ts`: the Gaussian filter 198 ms and its reflect-index helper 49 ms, two SSIMs per run).
 The bicubic in Test mode is small (truth capped at 256 px, 13 ms). Handed to cv-ml-engineer.
 
+**SSIM fix (Kenji, 2026-12-07, `src/lib/metrics.ts`, not yet re-measured in the real app).** skimage filters the whole
+plane with `reflect` borders, then crops 5 px (the filter radius) off the SSIM map before the mean. Every kept pixel's
+11x11 window is fully inside the image, so reflected values never reach the result. `ssim()` now does only that work:
+a horizontal 11-tap pass over the interior columns of every row (x, y, x², y², xy in one loop), then a vertical 11-tap
+pass over the interior rows fused with the SSIM formula, over Float64 typed arrays allocated once per call (none per
+pixel). No reflect-index helper is called (the orchestrator's brief asked for a precomputed reflect table; it isn't
+needed). The floating-point operations per kept pixel are the same as before, so results are **bit-identical** to the
+old code (max |old - new| = 0 on 21 random pairs from 11x11 to 256x256; the unit test asserts <= 1e-12 against a copy
+of the old code, and skimage parity on `tests/fixtures/golden/metrics.json` still holds at 1e-6).
+
+Micro-benchmark, one `ssim()` call, synthetic RGBA pair, this container (noisy shared CPU: about ±30 % run to run).
+Node v22.23.5 (`--experimental-strip-types`), median of 30 warm calls; headless Chromium (Playwright), fresh page each
+time, 1st call (cold JIT, which is what Test mode pays) and 5th call, 3 pages:
+
+| Size | Node warm, old -> new | Chromium 1st call, old -> new | Chromium 5th call, old -> new |
+|---|---|---|---|
+| 128 x 84 | 31 -> **2.5 ms** | 36-47 -> **17-25 ms** | 18-20 -> **4-8 ms** |
+| 256 x 170 | 83 -> **14 ms** | not measured | not measured |
+| 256 x 256 (Test-mode cap) | 136 -> **31 ms** | 129-138 -> **51-55 ms** | 110-177 -> **17-31 ms** |
+
+Two SSIMs per Test-mode result at the 256 px cap: about 260 ms before, about 70-90 ms after (first + second call),
+on the main thread. Still to do (Priya): re-measure the long task in the real app. If it is still too long on slow
+phones, run `scoreTestCase` in the bicubic worker; the code is pure and has no DOM dependency.
+
 ### Memory through the real UI (sample 1, 128 x 85, Fast 2x, real worker)
 | Step | numTensors | Notes |
 |---|---|---|

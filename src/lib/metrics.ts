@@ -62,77 +62,91 @@ function gaussianKernel(sigma: number, truncate: number): Float64Array {
   return k;
 }
 
-// scipy 'reflect' boundary (d c b a | a b c d | d c b a).
-function reflect(i: number, n: number): number {
-  const period = 2 * n;
-  const j = ((i % period) + period) % period;
-  return j < n ? j : period - 1 - j;
-}
+// skimage settings: sigma 1.5, truncate 3.5 -> radius 5, 11 taps. Built once per module.
+const KERNEL = gaussianKernel(1.5, 3.5);
 
-// Separable Gaussian filter of a w*h float plane.
-function blur(src: Float64Array, w: number, h: number, k: Float64Array): Float64Array {
-  const r = (k.length - 1) / 2;
-  const tmp = new Float64Array(w * h);
-  const out = new Float64Array(w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let s = 0;
-      for (let j = -r; j <= r; j++) s += (k[j + r] ?? 0) * (src[y * w + reflect(x + j, w)] ?? 0);
-      tmp[y * w + x] = s;
-    }
-  }
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let s = 0;
-      for (let j = -r; j <= r; j++) s += (k[j + r] ?? 0) * (tmp[reflect(y + j, h) * w + x] ?? 0);
-      out[y * w + x] = s;
-    }
-  }
-  return out;
-}
-
-/** Mean SSIM over R, G, B (alpha ignored), skimage Wang et al. settings. Needs both sides >= 11 px (as skimage). */
+/**
+ * Mean SSIM over R, G, B (alpha ignored), skimage Wang et al. settings. Needs both sides >= 11 px (as skimage).
+ *
+ * Performance (P4, docs/perf.md "Test mode"): skimage filters the whole plane with scipy 'reflect' borders and
+ * then crops `radius` px off every side of the SSIM map before the mean. Every kept pixel's 11x11 window lies
+ * fully inside the image, so the reflected border values never reach the result. We therefore filter only
+ * what the cropped mean reads: the horizontal pass over the interior columns of every row, the vertical pass
+ * over the interior rows, fused with the SSIM formula. No reflect indexing is needed at all.
+ * The floating-point operations per kept pixel (tap order, products, horizontal-then-vertical, row-major sum)
+ * are the same as the earlier full-plane implementation, so results are bit-identical to it
+ * (tests/unit/metrics.test.ts checks <= 1e-12 against a copy of that implementation).
+ */
 export function ssim(truth: RGBAImage, test: RGBAImage, R = 255): number {
   assertComparable(truth, test);
   const { width: w, height: h } = truth;
-  const k = gaussianKernel(1.5, 3.5); // 11 taps
-  const pad = (k.length - 1) / 2; // skimage crops the filter radius before the mean
+  const k = KERNEL;
+  const K = k.length;
+  const pad = (K - 1) / 2; // skimage crops the filter radius before the mean
   if (w <= 2 * pad || h <= 2 * pad) {
-    throw new RangeError(`SSIM needs images of at least ${k.length}x${k.length}, got ${w}x${h}`);
+    throw new RangeError(`SSIM needs images of at least ${K}x${K}, got ${w}x${h}`);
   }
   const C1 = (0.01 * R) ** 2;
   const C2 = (0.03 * R) ** 2;
   const n = w * h;
+  const tw = w - 2 * pad; // interior width: the only columns the cropped mean reads
+  const th = h - 2 * pad;
+  const count = tw * th;
+  const td = truth.data;
+  const sd = test.data;
+  // Buffers allocated once per call and reused for the three channels.
+  const X = new Float64Array(n);
+  const Y = new Float64Array(n);
+  const hx = new Float64Array(tw * h); // horizontal pass of x, y, x^2, y^2, x*y (interior columns, all rows)
+  const hy = new Float64Array(tw * h);
+  const hxx = new Float64Array(tw * h);
+  const hyy = new Float64Array(tw * h);
+  const hxy = new Float64Array(tw * h);
   let total = 0;
   for (let c = 0; c < 3; c++) {
-    const x = new Float64Array(n);
-    const y = new Float64Array(n);
-    const xx = new Float64Array(n);
-    const yy = new Float64Array(n);
-    const xy = new Float64Array(n);
     for (let i = 0; i < n; i++) {
-      const a = truth.data[i * 4 + c] ?? 0;
-      const b = test.data[i * 4 + c] ?? 0;
-      x[i] = a; y[i] = b; xx[i] = a * a; yy[i] = b * b; xy[i] = a * b;
+      X[i] = td[i * 4 + c] ?? 0;
+      Y[i] = sd[i * 4 + c] ?? 0;
     }
-    const ux = blur(x, w, h, k);
-    const uy = blur(y, w, h, k);
-    const uxx = blur(xx, w, h, k);
-    const uyy = blur(yy, w, h, k);
-    const uxy = blur(xy, w, h, k);
+    // Horizontal 11-tap pass. Output column x (interior, pad <= x < w - pad) is stored at x - pad.
+    for (let row = 0; row < h; row++) {
+      const src = row * w;
+      const dst = row * tw;
+      for (let x = 0; x < tw; x++) {
+        const base = src + x; // = row*w + (x+pad) - pad: first tap
+        let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+        for (let j = 0; j < K; j++) {
+          const kj = k[j] ?? 0;
+          const a = X[base + j] ?? 0;
+          const b = Y[base + j] ?? 0;
+          sx += kj * a;
+          sy += kj * b;
+          sxx += kj * (a * a);
+          syy += kj * (b * b);
+          sxy += kj * (a * b);
+        }
+        hx[dst + x] = sx; hy[dst + x] = sy; hxx[dst + x] = sxx; hyy[dst + x] = syy; hxy[dst + x] = sxy;
+      }
+    }
+    // Vertical 11-tap pass over interior rows, fused with the SSIM map and its row-major mean.
     let sum = 0;
-    let count = 0;
     for (let row = pad; row < h - pad; row++) {
-      for (let col = pad; col < w - pad; col++) {
-        const i = row * w + col;
-        const mx = ux[i] ?? 0;
-        const my = uy[i] ?? 0;
-        const vx = (uxx[i] ?? 0) - mx * mx;
-        const vy = (uyy[i] ?? 0) - my * my;
-        const vxy = (uxy[i] ?? 0) - mx * my;
+      const top = (row - pad) * tw;
+      for (let x = 0; x < tw; x++) {
+        let mx = 0, my = 0, mxx = 0, myy = 0, mxy = 0;
+        for (let j = 0, p = top + x; j < K; j++, p += tw) {
+          const kj = k[j] ?? 0;
+          mx += kj * (hx[p] ?? 0);
+          my += kj * (hy[p] ?? 0);
+          mxx += kj * (hxx[p] ?? 0);
+          myy += kj * (hyy[p] ?? 0);
+          mxy += kj * (hxy[p] ?? 0);
+        }
+        const vx = mxx - mx * mx;
+        const vy = myy - my * my;
+        const vxy = mxy - mx * my;
         sum += ((2 * mx * my + C1) * (2 * vxy + C2)) /
                ((mx * mx + my * my + C1) * (vx + vy + C2));
-        count++;
       }
     }
     total += sum / count;
