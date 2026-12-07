@@ -21,3 +21,4 @@ One line per handoff. The orchestrator (main session) relays every handoff: expe
 | 15 | P1 | orchestrator | cv-ml-engineer (Kenji) | Fix W-1 test to accept `{ model }` shorthand used by Priya's worker | tests/unit/registry.test.ts |
 | 16 | P1 | cv-ml-engineer (Kenji) | project-lead (Margo) | Rule on §4.3 contract change, padding 4, maxInputEdge 1024/768 | docs/plan.md, docs/decisions.md, docs/status.md |
 | 17 | P2 | technical-writer (Clara) | orchestrator → devops (Otto), project-lead (Margo), QA (Dana) | Review README deploy section, create docs/releases.md; traceability Doc column; re-run README commands | README.md, LICENSE, resources.html |
+| 18 | P1 | project-lead (Margo) | orchestrator → perf (Priya), QA (Dana), writer (Clara) | Approved §4.3 same-origin path, padding 4, provisional maxInputEdge; worker should call loadModelDefinition(id, modelUrl) | docs/plan.md, docs/decisions.md, docs/status.md |

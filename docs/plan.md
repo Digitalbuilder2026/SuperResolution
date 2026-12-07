@@ -119,9 +119,9 @@ export interface ModelEntry {
   readonly label: string;            // e.g. 'Fast (ESRGAN slim)'; final wording from docs/design/copy.md
   readonly modelPath: string;        // relative to the app base: 'models/esrgan-slim/x4/model.json'
   readonly downloadBytes: number;    // model.json + shards, measured from node_modules
-  readonly patchSize: number;        // default 64
-  readonly padding: number;          // default 2 (CV may tune; record why)
-  readonly maxInputEdge: number;     // longest input side allowed for this model
+  readonly patchSize: number;        // 64 for every model
+  readonly padding: number;          // 4 (PADDING); was default 2, changed 2026-12-07 (decisions.md: seams)
+  readonly maxInputEdge: number;     // longest input side: slim 1024, medium 768 (provisional, decisions.md 2026-12-07)
 }
 
 export const SCALES: readonly Scale[];          // [2, 3, 4]
@@ -137,10 +137,12 @@ export function resolveModelUrl(entry: ModelEntry, baseURI: string): string; // 
 ```ts
 import type { ModelId } from './registry';
 import type { ModelDefinition } from '@upscalerjs/core';   // or the type upscaler exports; CV confirms
-/** Dynamic import of '@upscalerjs/esrgan-slim/4x' etc., returning the definition WITHOUT path. */
-export function loadModelDefinition(id: ModelId): Promise<ModelDefinition>;
+/** Dynamic import of '@upscalerjs/esrgan-slim/4x' etc. ALWAYS returns a non-empty same-origin `path`:
+ *  without modelUrl: './models/<pkg>/x<n>/model.json'; with modelUrl: checked against origin
+ *  (default: the worker's origin) and path ending '/models/<pkg>/x<n>/model.json', else throws. */
+export function loadModelDefinition(id: ModelId, modelUrl?: string, origin?: string): Promise<ModelDefinition>;
 ```
-The worker builds `new Upscaler({ model: { ...definition, path: modelUrl } })`.
+The worker builds `new Upscaler({ model: await loadModelDefinition(id, modelUrl) })` and never overrides `path` itself. Changed 2026-12-07 from "definition WITHOUT path" to enforce security rule W-1 (`docs/security/csp.md` §1.5): without a `path`, UpscalerJS 1.0.0 falls back to jsDelivr and then unpkg.
 
 ### 4.4 Worker message protocol: `src/enhance/messages.ts` (browser-performance-engineer)
 
