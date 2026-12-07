@@ -80,6 +80,7 @@ Turn on **Test mode: compare with a known original** and use a sharp image. The 
 - Below 64 px on the longest side, the app shows a warning because the model has very little to work with.
 - Pixel art keeps hard edges better with simple nearest-neighbour scaling than with ESRGAN.
 - Uploads are limited to 20 MB and 25 megapixels. PNG, JPEG, WebP and GIF are accepted. SVG is always rejected.
+- Input size limits: the longest side is 1024 px for **Fast** and 768 px for **Balanced**. These limits are provisional until they are measured on real devices. If your image is larger, the app reduces it to the limit first and tells you, then enhances the reduced image. Your original file is not changed.
 
 ## Project layout
 
@@ -106,6 +107,7 @@ An orchestrator runs 11 specialist agents (research, design, ML, frontend, perfo
 
 - [How it works](how-it-works.html): a plain-English explanation of the models and Test mode.
 - [Resources](resources.html): every source the project relies on.
+- [Lab report](docs/report/lab-report.md): aim, method, results and limits.
 - [Content Security Policy and threat checklist](docs/security/csp.md)
 - [Decisions](docs/decisions.md)
 - [Plan](docs/plan.md) and [backlog](docs/backlog.md)

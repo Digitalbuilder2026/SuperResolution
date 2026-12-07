@@ -43,8 +43,10 @@ DOC_CSP is the same, with `script-src 'none'`, `worker-src 'none'` and `connect-
 - No report-only mode and no `report-to` (no endpoint on a static Space).
 - Whether HF static Spaces allow a header-delivered CSP is **unverified**. The meta CSP stays either way.
 
-### 1.5 Limit: the meta CSP probably does not cover the worker
-All model loading and inference happen in the module worker (`src/enhance/enhance.worker.ts`). Under CSP Level 3 and the HTML worker rules, a dedicated worker loaded from a same-origin http(s) URL takes its policy from the worker script's own response headers; only `blob:` and `data:` workers inherit. Our worker is served without a CSP header, so it is most likely **unrestricted**. Not verified (spec and MDN were unreachable from the session). The controls below therefore do not rely on the CSP:
+### 1.5 Limit: the meta CSP does not cover the worker (verified in Chromium, 2026-12-07)
+All model loading and inference happen in the module worker (`src/enhance/enhance.worker.ts`). Under CSP Level 3 and the HTML worker rules, a dedicated worker loaded from a same-origin http(s) URL takes its policy from the worker script's own response headers; only `blob:` and `data:` workers inherit. Our worker is served without a CSP header, so it is **unrestricted** by the page's meta CSP.
+
+**Verified on 2026-12-07 in Chromium.** A same-origin module worker without its own CSP header is not restricted by the page's meta CSP. The same probes were blocked in the page and succeeded in the worker: `fetch` to a second origin, dynamic `import()` from it, `WebAssembly.compile` and `eval`. Evidence: `docs/security/review-v0.1.md` §1 (finding SEC-3). **Firefox and Safari are untested.** The controls below therefore do not rely on the CSP, and all three stay mandatory:
 - **W-1:** Every model definition passed to `new Upscaler({ model })` has a non-empty `path`. UpscalerJS 1.0.0 falls back to `https://cdn.jsdelivr.net` and then `https://unpkg.com` when `path` is missing (`node_modules/upscaler/dist/browser/esm/upscalerjs/src/browser/loadModel.browser.js`, `fetchModel`, lines 17-36). Never construct `new Upscaler()` without a `model`: that loads `@upscalerjs/default-model` from the CDN.
 - **W-2:** Before loading, the worker checks `new URL(modelUrl).origin === self.location.origin` and that the path contains `/models/`. If not, it posts `{ type: 'error', code: 'bad-request' }`.
 - **W-3:** The e2e request listener (SR-060) must assert that it observed the `.../models/<pkg>/x<n>/model.json` request, which only the worker makes. Then "fail on any host other than 127.0.0.1:4173" covers the worker too.
@@ -146,8 +148,9 @@ Release gate: any open High or Critical item blocks the release (SR-081).
 - `require-trusted-types-for 'script'; trusted-types 'none'` would enforce C1 in Chromium. Try in P4 only if the e2e suite stays green.
 
 ## 5. Open questions
-- Does HF static Space hosting allow a header-delivered CSP? If yes, a header CSP (also on the worker script) closes the gap in §1.5.
-- §1.5 is based on the reviewer's understanding of CSP3/HTML, not a fetched source. Until confirmed, W-1 to W-3 are mandatory.
+- Does HF static Space hosting allow a header-delivered CSP? If yes, a header CSP (also on the worker script) closes the gap in §1.5. `devops-release-engineer` checks this at E4.
+- Does the worker behave the same in Firefox and Safari? Untested. §1.5 is verified in Chromium only (2026-12-07).
+- W-1 to W-3 stay mandatory whatever the answers are: they are the controls that keep model loading on the app's own origin.
 
 ## 6. Evidence (2026-12-04, commit 73a5ad6)
 - `npm ls @tensorflow/tfjs`: single 4.11.0, exit 0. `npm audit --omit=dev`: 0 vulnerabilities.
@@ -156,12 +159,13 @@ Release gate: any open High or Critical item blocks the release (SR-081).
 - WebAssembly: `long` tries `new WebAssembly.Module` in try/catch. Under APP_CSP this logs a violation **if tfjs ever loads on the main thread**, so tfjs must stay in the worker chunk.
 - No Blob workers in the runtime ESM; `upscaler` uses `toDataURL()` only for `output: 'base64'` (we use `'tensor'`).
 - Scratch Vite 8.4.1 multi-page build with the plugin: CSP meta first in `<head>` on every page, 0 inline scripts/styles, worker emitted as a file; dev mode has no CSP meta.
-- Not verified: browser enforcement, worker CSP inheritance, HF response headers, upstream weight licences.
+- Not verified on 2026-12-04: browser enforcement, worker CSP inheritance, HF response headers, upstream weight licences.
+- Update 2026-12-07: worker CSP inheritance is now **verified in Chromium** (page CSP does not restrict the same-origin module worker; see `docs/security/review-v0.1.md` §1). Upstream weight licences were checked in the same review (§2 H3). Browser enforcement in Firefox and Safari, and HF response headers, are still not verified.
 
 ## 7. P1 desk-review findings (plan §4.4, §4.7, §5.2)
 | ID | Severity | Finding | Fix | Owner |
 |---|---|---|---|---|
-| P1-1 | Medium | Privacy claim can silently become false: UpscalerJS falls back to jsDelivr/unpkg without `path`, and the meta CSP likely doesn't restrict the worker. | W-1/W-2 in worker and definitions; W-3 e2e assertion | BP, CV, QA |
+| P1-1 | Medium | Privacy claim can silently become false: UpscalerJS falls back to jsDelivr/unpkg without `path`, and the meta CSP does not restrict the worker (confirmed in Chromium 2026-12-07, §1.5). | W-1/W-2 in worker and definitions; W-3 e2e assertion | BP, CV, QA |
 | P1-2 | Low | §4.4 lacks worker input validation and stale-id filtering. | F1–F3 | BP |
 | P1-3 | Low | 25 MP cap checked only after full decode (decompression bomb crashes own tab). | Header pre-check; `bitmap.close()` | FE |
 | P1-4 | Low | Raw file name flows to UI and `exportFileName`. | `textContent`; stem sanitising (C1–C2) | FE |
