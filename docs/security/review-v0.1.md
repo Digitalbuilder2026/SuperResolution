@@ -1,7 +1,7 @@
 # Security, privacy and licence review v0.1 (SR-081)
 
 Reviewer: security-privacy-reviewer (Ines) · Date: 2026-12-07 · Spec: `docs/security/csp.md` §3
-Status: **BLOCKED.** One open High item (H2: SEC-1, SEC-2). Re-review is needed only for H2 once it is fixed.
+Status: **NOT BLOCKED** (re-review 2026-12-07 at `f017aa1`, §6). H2 (SEC-1, SEC-2) closed; no open High or Critical. E4 (deployed Space) still to be checked after the first deploy.
 
 > Ines is read-only, so the orchestrator wrote this file from her report verbatim.
 
@@ -99,3 +99,59 @@ P1 desk-review findings (csp.md §7) are all closed except P1-7 (accepted risk i
 - Firefox and Safari worker CSP behaviour and A4.
 - The F4 error path; a real JPEG decompression bomb.
 - The P4 bicubic worker and tile-shape warmup changes (delta review when committed; the new worker will also be outside the CSP).
+
+## 6. Re-review 2026-12-07 (f017aa1)
+
+Reviewer: security-privacy-reviewer (Ines); written by the orchestrator from her report. Source: commit `f017aa1` (HEAD `f685aa0` differs only in `docs/handoff-log.md`). Built app: `dist/` built 15:11 from `f017aa1`, containing `assets/bicubic.worker-Ckj4aFUB.js`. Browser checks on the shared preview at `http://127.0.0.1:4173` with headless Chromium (no tracing). Out of scope: test edits uncommitted during the review (`tests/a11y/axe-states.spec.ts`, `tests/a11y/keyboard.spec.ts`, `tests/e2e/zoom-error-original-alt.spec.ts`).
+
+### 6.1 H2: licence files (SEC-1, SEC-2, SEC-6, SEC-11)
+- [x] **SEC-1 closed.** The `sr-licence-files` plugin (`vite.config.ts`, `licenceFiles()`, `emitFile` from the repo-root files) writes both files into `dist/`. `cmp` against the repo root matches for both; the preview serves `/LICENSE` and `/THIRD_PARTY_NOTICES.md` with 200. CI (`ci.yml:44-48`) and deploy (`deploy.yml:51-55`) check both files and `TERMS AND CONDITIONS FOR USE`.
+- [x] **SEC-2 closed.** Notices §7 holds the full Apache-2.0 text, byte-identical to `node_modules/wireit/LICENSE` (SHA-256 `cfc7749b…d30`, 202 lines, matching apache.org). §4(a) met.
+- [x] **SEC-6 closed.** default-model bundling stated (line 17); CodeSmith LLC MIT notice in §6 (worker has 5 × 2022, 3 × 2023, matching); idealo "no NOTICE" recorded (line 203). Residual: SEC-13.
+- [x] **SEC-11 closed.** Dev-only MPL-2.0 packages recorded as not distributed (notices §5).
+- [x] H1 re-run: 104 runtime packages, same licence mix; only install script still `core-js@3.29.1` postinstall.
+
+### 6.2 Deploy gates and other fixes (SEC-4, SEC-5, SEC-10)
+- [x] **SEC-4 closed.** `workflow_dispatch` only, with `if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')` (`deploy.yml:23`). Before upload, deploy runs `npm ci`, `npm ls @tensorflow/tfjs`, build, licence check, `npm audit --omit=dev --audit-level=high`, `npm test`, `npm run e2e`. Other controls hold (`contents: read`, Space-exists check, concurrency, `HF_TOKEN` only via `env`, `--delete="*"`, version smoke test). Residual: SEC-14.
+- [x] **SEC-5 closed.** `readJpegSize` (`src/lib/upload.ts`) walks marker segments to the first SOFn (C0–CF except C4, C8, CC), skips fill/RST/TEM, stops at SOS/EOI, returns null on damage; `validateFile` reads 64 KB for JPEG; unparsable JPEGs still hit the decoded-size cap. Through the UI: SOF0 60000² (27 B) → "too many pixels" before decode; 30 KB APP1 then SOF2 50000² → "too many pixels" before decode; SOF after 69 KB of APPn → header not seen, decode fails ("can't be read", stub has no scan data). Unit tests pass.
+- [x] **SEC-10 closed.** `fileStem` slices by code point; `UNSAFE` also covers U+00AD, U+061C, U+180E, U+2028/2029, U+2060–2064. Hostile file name still shown as literal text (0 injected elements, 0 dialogs).
+
+### 6.3 Delta review since a66ff96 against decision SEC-3 (2026-12-07)
+- **`src/enhance/bicubic.worker.ts`: condition 3 met.** No `fetch`, `importScripts`, dynamic `import()`, XHR, WebSocket, `sendBeacon`, `eval` or `Function(`; imports only `../lib/bicubic`, `../lib/image`, `./messages`. The built chunk is a self-contained 2,811-byte line with no URL literal. It made no request other than loading its own script. Served without a CSP header, so it is outside the meta CSP like the enhance worker.
+- **F1/F2 for the bicubic worker.** `isBicubicRequest` checks type, integer id ≥ 0, positive integer width/height/scale, scale ≤ 8, input ≤ 25 MP, output ≤ 4096², `pixels instanceof ArrayBuffer` with `byteLength === w*h*4`. 13 hostile messages (null, string, wrong type, scale 9/0/1.5, negative width, short buffer, `Uint8Array`, output 8192² and 100000², string id, `__proto__.pixels`) all got `bicubic-error "malformed message"`, no crash or hang. Valid 2×2 ×2 → 4×4; 1024² ×4 → 4096². The client matches by id, checks sizes, `makeImage` checks length; errors reach the UI only via `TEXT.technicalDetails` + `textContent` (`main.ts:100`); cancel and pagehide terminate the worker.
+- **`enhance.worker.ts` per-shape warmup (M1).** `tileShape` = `min(patchSize, side)` on validated dimensions; dummy ≤ patchSize² × 3, disposed in `finally`; abort during warmup posts `aborted`. No new network path. Measured: 40×30 input → `shapeWarmupMs` 2300 first, 0 on repeat; `numTensors` 24 after every job.
+- **`client.ts` L3.** Wrong `done` buffer length → `EnhanceError`. OK.
+- **Condition 1 (W-1..W-3).** `definitions.ts` and the worker's model-URL check unchanged since `a66ff96`; all model requests to `127.0.0.1:4173/models/...`.
+- **Condition 2 (network guard).** All 13 e2e specs import `test` from `./helpers` (`networkGuard` fixture `auto: true`); the 3 a11y specs have `guardOrigin`; CI and deploy run `npm run e2e`. New evidence: a `fetch` from inside each worker to `127.0.0.1:4198` was seen by `page.on('request')`, so in Chromium the guard covers worker requests.
+- **Condition 4 (docs wording).** No doc says the CSP protects a worker; `csp.md` §1.5 states the limit but names only the enhance worker (SEC-12).
+
+### 6.4 Browser journey on f017aa1
+Sample, Fast 2× (download), Fast 4×, a 40×30 PNG at 2× twice (bicubic worker ran each time), 9 hostile uploads, both docs pages. **46 requests, all GET, all to `127.0.0.1:4173`** (slim x2 and x4 models). 0 `securitypolicyviolation`, 0 CSP console messages, 0 dialogs. A1: each `dist/*.html` has one CSP meta, first in `<head>`, exact match; no inline scripts/styles/`on*=`. `npm audit --omit=dev`: 0 vulnerabilities. `npm ls @tensorflow/tfjs`: single 4.11.0.
+
+### 6.5 Findings status
+| ID | Severity | Status at f017aa1 | Owner if open |
+|---|---|---|---|
+| SEC-1 | High | **Closed** | — |
+| SEC-2 | High | **Closed** | — |
+| SEC-3 | Medium | Accepted with controls; conditions 1–4 verified for both workers | project-lead (revisit triggers) |
+| SEC-4 | Medium | **Closed**; residual SEC-14 | — |
+| SEC-5 | Low | **Closed** | — |
+| SEC-6 | Low | **Closed**; residual SEC-13 | — |
+| SEC-7 | Info | Deferred to v0.2 (decision 2026-12-07) | devops-release-engineer |
+| SEC-8 | Info | Open (only needed if a worker CSP header ever exists) | qa-test-engineer |
+| SEC-9 | Info | Open (actions on major tags, pip without hashes, unreachable CDN fallback in bundle) | devops-release-engineer (optional) |
+| SEC-10 | Info | **Closed** | — |
+| SEC-11 | Info | **Closed** | — |
+| SEC-12 | Info | **New.** csp.md §1.5/§6 name only the enhance worker; the bicubic worker is also outside the meta CSP (covered by condition 3 and the network guard). | technical-writer |
+| SEC-13 | Info | **New.** `THIRD_PARTY_NOTICES.md:21` names an old chunk hash; make the wording hash-independent. | research-analyst |
+| SEC-14 | Info | **New.** Deploy accepts any `v*` tag, which could point off main (mitigated: deploy reruns all gates). | devops-release-engineer |
+
+### 6.6 Release decision
+**v0.1 is not blocked.** No High or Critical open; SEC-1/SEC-2 closed and checked in `dist/`, CI and deploy; the bicubic worker meets SEC-3 conditions 1–4; open items are Info. Conditions in force: (1) **E4 after the first deploy** — the Space contacts only its own origin; record response headers and variables; any other host is High and blocks. (2) SEC-3 controls stay; any new worker or dependency change triggers a delta review.
+
+### 6.7 Not verified
+- E4 on the deployed Space.
+- Firefox/Safari worker CSP behaviour and guard coverage of worker requests.
+- A real decodable JPEG decompression bomb.
+- GitHub branch/tag protection for `main` and `v*` (repository setting).
+- F4 tensor count on the enhance error path.
