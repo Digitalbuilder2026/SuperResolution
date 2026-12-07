@@ -138,6 +138,7 @@ tsc exit=0
 Result: the downscaled images are bit-identical to cv2 at x2/x3/x4; the x3 upscale differs by at most 1 grey level on some pixels (probably OpenCV's fixed-point uint8 path; cause not verified), changing PSNR by 0.0004 dB. Good enough for Test mode; state "cv2-compatible bicubic, within 0.001 dB".
 
 ## Notes
+- Tolerances: this scratch check used 0.05 dB. The project tests (`tests/unit/bicubic.test.ts`) use the stricter acceptance limits: max |pixel diff| <= 1 against `cv2.resize(INTER_CUBIC)` on every channel, and restored PSNR within 0.02 dB of cv2 (same as the metrics parity tolerance). Measured on the committed golden (`tests/fixtures/golden/bicubic.json`): small images bit-identical, restored max diff 1 at x3/x4, PSNR equal to 4 decimals.
 - Truth sides must divide by the scale (the lab uses a 384x384 crop for x2/x3/x4). Crop the truth first.
 - Timings above are on a 96x96 image in Node, first call includes JIT; report the baseline time as the lab does (enlarge only), not degrade + enlarge.
 - On text or tiny inputs bicubic may beat ESRGAN on PSNR (lab page 7: 4-px letters, bicubic 16.08 dB vs EDSR 14.40 dB). Show the honesty warning there.

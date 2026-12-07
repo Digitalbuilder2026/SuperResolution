@@ -7,7 +7,7 @@
 // - cancel(): before the enhance starts the job is dropped; during it an 'abort' is sent and the
 //   promise rejects with EnhanceCancelledError once the worker confirms ('aborted') or finishes.
 // - A crashed worker (error event) rejects the job with EnhanceError and is replaced on the next job.
-import { makeImage, type RGBAImage } from '../lib/image';
+import { longestSide, makeImage, type RGBAImage } from '../lib/image';
 import { getModel, resolveModelUrl, type ModelId } from './registry';
 import type { BackendName, FromWorker, ToWorker, WorkerErrorCode } from './messages';
 
@@ -92,6 +92,14 @@ export class EnhanceClient {
       if (this.disposed) throw new EnhanceCancelledError('Enhance client disposed');
       if (cancelled) throw new EnhanceCancelledError();
       const entry = getModel(modelId); // throws on an unknown id, before any worker traffic
+      // Safety net for the per-model input cap (the UI downscales first): never send an
+      // oversized image to the worker, where it would be slow or exhaust GPU memory.
+      if (longestSide(input) > entry.maxInputEdge) {
+        throw new EnhanceError(
+          'bad-request',
+          `Input ${input.width}x${input.height} exceeds the ${entry.maxInputEdge} px limit for ${entry.id}`,
+        );
+      }
       this.ensureWorker();
 
       onPhase?.('loading-model');
@@ -120,6 +128,12 @@ export class EnhanceClient {
         },
       );
       if (cancelled) throw new EnhanceCancelledError();
+      if (done.width !== input.width * entry.scale || done.height !== input.height * entry.scale) {
+        throw new EnhanceError(
+          'enhance-failed',
+          `Unexpected output ${done.width}x${done.height}; expected ${input.width * entry.scale}x${input.height * entry.scale}`,
+        );
+      }
       return {
         image: makeImage(done.width, done.height, new Uint8ClampedArray(done.pixels)),
         timings: {

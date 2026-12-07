@@ -221,5 +221,6 @@ tsc exit=0
 Result: PSNR identical to cv2.PSNR (difference 0), SSIM within 3.3e-16 of skimage. The skimage *default* call (uniform 7x7 window) gives 0.5961 on the same pair, so always state the SSIM settings.
 
 ## How to reuse
-- Copy into `src/lib/metrics.ts`; QA can turn `check.ts` into a Vitest test with the two numbers above as fixtures (tolerance 1e-6).
+- Copy into `src/lib/metrics.ts`; QA can turn `check.ts` into a Vitest test with the two numbers above as fixtures.
+- **Tolerances (two levels, both tested in `tests/unit/metrics.test.ts`):** the acceptance tolerance is the lab checkpoint, PSNR within **0.02 dB** of `cv2.PSNR` and SSIM within **0.001** of skimage (backlog SR-031). Because the port matches far more closely (PSNR difference 0, SSIM about 1e-15), the tests also assert **1e-6** as a drift guard, so a silent change in the formula is caught long before it reaches the lab tolerance. The `check.ts` above uses only the 1e-6 guard. The `image-quality-metrics` skill also says 1e-6; read it as the drift guard, not the acceptance limit.
 - Cost is O(pixels x 11 x 2 x 5 planes x 3 channels); run it in the worker for large images.

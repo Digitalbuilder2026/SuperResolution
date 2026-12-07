@@ -16,6 +16,8 @@ class FakeWorker {
   loadedModel: string | null = null;
   /** When true, 'enhance' only emits one progress event and waits (for cancel tests). */
   hold = false;
+  /** Output size multiplier the fake uses (the real worker returns input * entry.scale). */
+  outScale = 2;
   /** When set, the next load answers with this error. */
   failLoad: { code: 'load-failed' | 'out-of-memory'; message: string } | null = null;
 
@@ -54,8 +56,8 @@ class FakeWorker {
       this.emit({ type: 'progress', id: msg.id + 1000, pct: 0.99 }); // a stale job id: must be ignored (F3)
       this.emit({ type: 'progress', id: msg.id, pct: 0.5 });
       if (this.hold) return;
-      const w = msg.width * 2;
-      const h = msg.height * 2;
+      const w = msg.width * this.outScale;
+      const h = msg.height * this.outScale;
       const out = new Uint8ClampedArray(w * h * 4).fill(200);
       this.emit({ type: 'done', id: msg.id + 1000, width: 1, height: 1, pixels: new ArrayBuffer(4), enhanceMs: 1, numTensors: 24 });
       this.emit({ type: 'done', id: msg.id, width: w, height: h, pixels: out.buffer, enhanceMs: 1234, numTensors: 24 });
@@ -212,5 +214,29 @@ describe('EnhanceClient', () => {
     client.dispose();
     expect(workers[0]!.terminated).toBe(true);
     await expect(client.enhance(image(), 'esrgan-slim-x2', () => {}).promise).rejects.toBeInstanceOf(EnhanceCancelledError);
+  });
+  it('rejects inputs over the model maxInputEdge with bad-request, before any worker traffic', async () => {
+    const slim = getModel('esrgan-slim-x2').maxInputEdge; // 1024
+    const medium = getModel('esrgan-medium-x2').maxInputEdge; // 768
+    const tooWide = makeImage(slim + 1, 1);
+    const err = await client.enhance(tooWide, 'esrgan-slim-x2', () => {}).promise.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EnhanceError);
+    expect((err as EnhanceError).code).toBe('bad-request');
+    const tooTall = makeImage(1, medium + 1);
+    const err2 = await client.enhance(tooTall, 'esrgan-medium-x2', () => {}).promise.catch((e: unknown) => e);
+    expect((err2 as EnhanceError).code).toBe('bad-request');
+    expect(workers).toHaveLength(0);
+    // exactly at the cap is allowed (medium 768 is under slim's 1024)
+    const out = await client.enhance(makeImage(medium, 1), 'esrgan-medium-x2', () => {}).promise;
+    expect(out.image.width).toBe(medium * 2);
+  });
+
+  it('rejects with enhance-failed when the worker output is not input * scale', async () => {
+    configure = (w) => {
+      w.outScale = 3; // the x2 model must return exactly 2x
+    };
+    const err = await client.enhance(image(), 'esrgan-slim-x2', () => {}).promise.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EnhanceError);
+    expect((err as EnhanceError).code).toBe('enhance-failed');
   });
 });
