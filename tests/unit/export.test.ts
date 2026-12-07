@@ -9,9 +9,31 @@ describe('exportFileName', () => {
   });
   it('handles odd names and unknown MIME', () => {
     expect(exportFileName('', 2, 'image/png')).toBe('image_enhanced_2x.png');
-    expect(exportFileName('.hidden', 2, 'image/png')).toBe('.hidden_enhanced_2x.png');
+    expect(exportFileName('.hidden', 2, 'image/png')).toBe('hidden_enhanced_2x.png');
     expect(exportFileName('C:\\pics\\dog.gif', 2, 'image/png')).toBe('dog_enhanced_2x.png');
     expect(exportFileName('a/b/dog.gif', 2, 'application/x-unknown')).toBe('dog_enhanced_2x.png');
+  });
+});
+
+describe('exportFileName sanitising (security C2)', () => {
+  it('removes a right-to-left override so the name cannot fake an extension', () => {
+    const name = exportFileName('\u202Egnp.exe', 2, 'image/png');
+    expect(name).toBe('gnp_enhanced_2x.png');
+    expect(name).not.toMatch(/[\u202a-\u202e\u2066-\u2069]/);
+  });
+  it('keeps only the last path segment', () => {
+    expect(exportFileName('../../a.png', 2, 'image/png')).toBe('a_enhanced_2x.png');
+    expect(exportFileName('..\\..\\a.png', 2, 'image/png')).toBe('a_enhanced_2x.png');
+  });
+  it('strips control and reserved characters, trims dots and spaces', () => {
+    expect(exportFileName('a<b>:"|?*c\u0000\n.png', 2, 'image/png')).toBe('abc_enhanced_2x.png');
+    expect(exportFileName('  ..name.. .png', 2, 'image/png')).toBe('name_enhanced_2x.png');
+    expect(exportFileName('..', 2, 'image/png')).toBe('image_enhanced_2x.png');
+    expect(exportFileName('\u202e\u2066', 2, 'image/png')).toBe('image_enhanced_2x.png');
+  });
+  it('caps the stem at 100 characters', () => {
+    const name = exportFileName(`${'x'.repeat(300)}.png`, 2, 'image/png');
+    expect(name).toBe(`${'x'.repeat(100)}_enhanced_2x.png`);
   });
 });
 

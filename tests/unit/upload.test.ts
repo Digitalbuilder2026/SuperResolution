@@ -6,6 +6,7 @@ import {
   checkPixels,
   decodeUpload,
   needsHonestyWarning,
+  readHeaderSize,
   sniffImageType,
   validateFile,
 } from '../../src/lib/upload';
@@ -96,5 +97,40 @@ describe('needsHonestyWarning', () => {
   it('does not warn at 64 px or more', () => {
     expect(needsHonestyWarning({ width: 64, height: 10 })).toBe(false);
     expect(needsHonestyWarning({ width: 64, height: 64 })).toBe(false);
+  });
+});
+
+describe('readHeaderSize and the header pre-check (security P1-3)', () => {
+  const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const pngHead = (w: number, h: number) =>
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...be32(w), ...be32(h)]);
+  const gifHead = (w: number, h: number) => new Uint8Array([...text('GIF89a'), w & 255, w >> 8, h & 255, h >> 8]);
+  const webpX = (w: number, h: number) => {
+    const a = w - 1, b = h - 1;
+    return new Uint8Array([...text('RIFF'), 0, 0, 0, 0, ...text('WEBPVP8X'), 10, 0, 0, 0, 0, 0, 0, 0, a & 255, (a >> 8) & 255, a >> 16, b & 255, (b >> 8) & 255, b >> 16]);
+  };
+  const webpL = (w: number, h: number) => {
+    const a = w - 1, b = h - 1;
+    return new Uint8Array([...text('RIFF'), 0, 0, 0, 0, ...text('WEBPVP8L'), 0, 0, 0, 0, 0x2f, a & 255, ((a >> 8) & 0x3f) | ((b & 3) << 6), (b >> 2) & 255, (b >> 10) & 15]);
+  };
+  const webpLossy = (w: number, h: number) =>
+    new Uint8Array([...text('RIFF'), 0, 0, 0, 0, ...text('WEBPVP8 '), 0, 0, 0, 0, 0, 0, 0, 0x9d, 0x01, 0x2a, w & 255, w >> 8, h & 255, h >> 8]);
+
+  it('reads PNG, GIF and the three WebP flavours', () => {
+    expect(readHeaderSize(pngHead(640, 480), 'image/png')).toEqual({ width: 640, height: 480 });
+    expect(readHeaderSize(gifHead(300, 200), 'image/gif')).toEqual({ width: 300, height: 200 });
+    expect(readHeaderSize(webpX(4000, 3000), 'image/webp')).toEqual({ width: 4000, height: 3000 });
+    expect(readHeaderSize(webpL(1234, 777), 'image/webp')).toEqual({ width: 1234, height: 777 });
+    expect(readHeaderSize(webpLossy(320, 240), 'image/webp')).toEqual({ width: 320, height: 240 });
+  });
+  it('returns null for short or unparsed heads (JPEG, truncated)', () => {
+    expect(readHeaderSize(PNG, 'image/png')).toBeNull();
+    expect(readHeaderSize(JPEG, 'image/jpeg')).toBeNull();
+  });
+  it('rejects a header that claims more than 25 MP, accepts exactly 25 MP', () => {
+    expect(checkBytes(1000, pngHead(5001, 5000), 'image/png')).toEqual({ ok: false, reason: 'too-many-pixels' });
+    expect(checkBytes(1000, pngHead(5000, 5000), 'image/png')).toEqual({ ok: true, type: 'image/png' });
+    expect(checkBytes(1000, gifHead(60000, 60000), 'image/gif')).toEqual({ ok: false, reason: 'too-many-pixels' });
+    expect(checkBytes(1000, webpX(20000, 20000), 'image/webp')).toEqual({ ok: false, reason: 'too-many-pixels' });
   });
 });

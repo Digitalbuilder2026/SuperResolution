@@ -3,16 +3,185 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SuperResolution</title>
+    <title>SuperResolution: enhance images in your browser</title>
+    <meta name="description" content="Make a small or pixelated image larger in your browser. Nothing is uploaded." />
     <link rel="stylesheet" href="./src/styles/base.css" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
       <a class="brand" href="./index.html">SuperResolution</a>
       <nav aria-label="Main"><a href="./index.html" aria-current="page">Enhance</a> <a href="./how-it-works.html">How it works</a> <a href="./resources.html">Resources</a></nav>
       <p class="privacy">Your image never leaves your device. Enhancement runs in this browser.</p>
     </header>
-    <main id="app"><h1>SuperResolution</h1></main>
+
+    <main id="main" class="app">
+      <div class="layout">
+        <div class="col-controls">
+          <h1>Enhance an image</h1>
+          <p class="intro">Make a small or pixelated image larger. Everything happens in this browser.</p>
+
+          <div id="dropzone" class="dropzone" role="group" aria-labelledby="dz-heading">
+            <h2 id="dz-heading" class="dz-heading">Drop an image here</h2>
+            <p id="dz-drag-note" class="dz-note" hidden></p>
+            <input id="file-input" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+            <label for="file-input" class="button">Choose image</label>
+            <p class="dz-note">or paste with Ctrl+V / Cmd+V</p>
+            <p class="dz-note">PNG, JPEG, WebP or GIF, up to 20 MB and 25 megapixels</p>
+          </div>
+
+          <div id="loaded" class="loaded" hidden>
+            <canvas id="thumb" class="thumb" role="img" aria-label="Original upload" width="48" height="48"></canvas>
+            <p id="loaded-name" class="loaded-name"></p>
+            <button id="replace" type="button" class="button secondary">Replace image</button>
+          </div>
+
+          <p id="samples-label" class="samples-label">No image handy? Try a sample</p>
+          <div class="samples" role="group" aria-labelledby="samples-label">
+            <button type="button" class="button secondary" data-testid="sample-1" aria-describedby="sample-hint">Try sample 1: Chelsea</button>
+            <button type="button" class="button secondary" data-testid="sample-2" aria-describedby="sample-hint">Try sample 2: Coffee</button>
+          </div>
+          <p id="sample-hint" class="visually-hidden">Loads a small example image from this site.</p>
+
+          <fieldset class="choices">
+            <legend>Scale</legend>
+            <p id="scale-help" class="help">How many times larger the result is.</p>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="scale" value="2" checked aria-describedby="scale-help" /><span>2×</span></label>
+              <label class="choice"><input type="radio" name="scale" value="3" aria-describedby="scale-help" /><span>3×</span></label>
+              <label class="choice"><input type="radio" name="scale" value="4" aria-describedby="scale-help" /><span>4×</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="choices">
+            <legend>Quality</legend>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="quality" value="fast" checked aria-describedby="fast-help" /><span>Fast</span></label>
+              <label class="choice"><input type="radio" name="quality" value="balanced" aria-describedby="balanced-help" /><span>Balanced</span></label>
+            </div>
+            <p id="fast-help" class="help">Fast: quicker, a smaller model.</p>
+            <p id="balanced-help" class="help">Balanced: slower, a larger model, usually cleaner edges.</p>
+          </fieldset>
+
+          <div class="test-mode">
+            <label class="choice"><input id="test-mode" type="checkbox" aria-describedby="test-mode-help" /><span>Test mode: compare with a known original</span></label>
+            <p id="test-mode-help" class="help">Use a sharp image. We shrink it by the chosen scale, enlarge it again with bicubic and with AI, and measure how close each gets to your original. Large images are cropped to the centre (at most 256 px).</p>
+          </div>
+
+          <div id="honesty-slot"></div>
+
+          <div class="actions">
+            <button id="enhance" type="button" class="button primary" disabled aria-describedby="enhance-hint">Enhance</button>
+            <button id="cancel" type="button" class="button secondary" hidden>Cancel</button>
+          </div>
+          <p id="enhance-hint" class="help">Choose an image or a sample first.</p>
+
+          <div id="progress-panel" class="progress-panel" hidden>
+            <p id="progress-label" class="progress-label"></p>
+            <progress id="progress" max="100" aria-label="Enhancement progress"></progress>
+            <p id="big-job" class="help" hidden>This can take a while on this device. You can cancel at any time.</p>
+          </div>
+
+          <div id="sr-error" role="alert"></div>
+
+          <p class="scope-note">Blurry photos are upscaled, not deblurred. Version 0.1 makes images larger and sharper-looking. It does not remove blur.</p>
+        </div>
+
+        <div class="col-result">
+          <div id="result-area" aria-busy="false"></div>
+        </div>
+      </div>
+      <p id="sr-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+    </main>
+    <footer class="site-footer"><p>Version 0.1 · Models run locally and are served from this site.</p></footer>
+
+    <template id="honesty-template">
+      <div class="notice warn" role="note">
+        <p><strong>Note:</strong> Enhanced images can look sharper than the original without being more accurate. The AI predicts missing detail and can add letters, numbers or facial features that were never there. Don't use an enhanced image as evidence.</p>
+        <p data-extra>Turn on Test mode to see how close the AI gets to a known original.</p>
+      </div>
+    </template>
+
+    <template id="result-template">
+      <section class="result" aria-labelledby="result-heading">
+        <h2 id="result-heading" tabindex="-1">Result</h2>
+        <div class="stage-scroll">
+          <div class="stage" data-view="wipe">
+            <canvas class="layer layer-before" role="img"></canvas>
+            <canvas class="layer layer-after" role="img"></canvas>
+            <canvas class="layer layer-original" role="img" hidden></canvas>
+            <span class="caption caption-before" aria-hidden="true"></span>
+            <span class="caption caption-after" aria-hidden="true"></span>
+            <div class="divider" role="slider" tabindex="0" aria-label="Comparison divider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="grip" aria-hidden="true"></span></div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="toggle-group" role="group" aria-label="View">
+            <button type="button" class="toggle" aria-pressed="true" data-view="wipe">Wipe</button>
+            <button type="button" class="toggle" aria-pressed="false" data-view="before">Before</button>
+            <button type="button" class="toggle" aria-pressed="false" data-view="after">After</button>
+            <button type="button" class="toggle" aria-pressed="false" data-view="side">Side by side</button>
+            <button type="button" class="toggle" aria-pressed="false" data-view="original" hidden>Original</button>
+          </div>
+          <button type="button" class="toggle" aria-pressed="false" data-zoom>Zoom 100%</button>
+        </div>
+        <p class="result-size-line"><span class="visually-hidden">Result size: </span><span data-testid="result-size"></span></p>
+        <dl class="timings">
+          <div><dt class="visually-hidden">Model load</dt><dd data-testid="time-load"></dd><dd class="detail" data-load-detail></dd></div>
+          <div><dt class="visually-hidden">Enhance</dt><dd data-testid="time-enhance"></dd></div>
+        </dl>
+        <details class="help-details">
+          <summary>What do these mean?</summary>
+          <ul>
+            <li>Bicubic: Blends the existing pixels. It looks softer but adds nothing new.</li>
+            <li>Test mode: Measures how close each result is to a sharp original you provide. Higher PSNR means closer.</li>
+            <li>Model load: Time to download and prepare the AI model. The first run is the slowest.</li>
+            <li>Enhance: Time to process your image after the model is ready.</li>
+            <li>Pixel art: For sprites and icons, plain enlargement can keep hard edges better than AI.</li>
+            <li>Transparent images: edges of transparent areas can show slight dark fringes after enhancing.</li>
+          </ul>
+        </details>
+        <div data-result-warning></div>
+        <div data-metrics></div>
+        <section class="export" aria-labelledby="export-heading">
+          <h3 id="export-heading">Export</h3>
+          <div class="field">
+            <label for="export-format">Format</label>
+            <select id="export-format">
+              <option value="png" selected>PNG</option>
+              <option value="jpeg">JPEG</option>
+              <option value="webp">WebP</option>
+            </select>
+          </div>
+          <p class="help">PNG keeps every pixel. JPEG and WebP make smaller files and lose a little detail.</p>
+          <div class="field" data-quality-field hidden>
+            <label for="export-quality">Export quality</label>
+            <input id="export-quality" type="range" min="50" max="100" step="1" value="90" />
+            <output for="export-quality" data-quality-value>90</output>
+          </div>
+          <p class="help" data-filename></p>
+          <button type="button" class="button primary" data-download>Download</button>
+          <p class="help">Saved directly from your browser. Nothing is uploaded.</p>
+        </section>
+      </section>
+    </template>
+
+    <template id="metrics-template">
+      <section class="metrics" aria-labelledby="metrics-heading">
+        <h3 id="metrics-heading">Test results</h3>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="metrics-heading">
+          <table data-testid="metrics-table">
+            <caption>PSNR and SSIM compare each result with your original. Higher is closer.</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">PSNR (dB)</th><th scope="col">SSIM</th><th scope="col">Enhance time</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="help">Higher PSNR means closer to the original pixels. Looking sharper is not the same as being closer.</p>
+        <p class="help" data-basis></p>
+        <button type="button" class="button secondary" data-csv>Save results as CSV</button>
+      </section>
+    </template>
+
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -1,9 +1,35 @@
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+// CSP strings from docs/security/csp.md section 1. Injected at build time only (never in `vite dev`),
+// so the source HTML files carry no CSP meta and e2e/a11y (vite preview) test the production policy.
+export const APP_CSP =
+  "default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+export const DOC_CSP =
+  "default-src 'self'; script-src 'none'; worker-src 'none'; connect-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+
+export function cspMeta(): Plugin {
+  return {
+    name: 'sr-csp-meta',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (/http-equiv=["']Content-Security-Policy/i.test(html)) {
+          throw new Error(`CSP meta already present in ${ctx.filename}; it is injected by sr-csp-meta only`);
+        }
+        const page = ctx.filename.split(/[\\/]/).pop();
+        const content = page === 'index.html' ? APP_CSP : DOC_CSP;
+        return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }];
+      },
+    },
+  };
+}
 
 export default defineConfig({
   // Relative URLs: the build works at any path (HF Space iframe, /subdir/).
   base: './',
+  plugins: [cspMeta()],
   worker: { format: 'es' },
   build: {
     target: 'es2022',

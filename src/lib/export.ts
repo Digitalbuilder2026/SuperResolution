@@ -7,12 +7,20 @@ export type ExportFormat = 'png' | 'jpeg' | 'webp';
 const MIME: Record<ExportFormat, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
 const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
-/** "holiday.photo.JPG" -> "holiday.photo"; never empty; strips path separators. */
-function fileStem(originalName: string): string {
-  const base = originalName.split(/[\\/]/).pop() ?? '';
+// Control chars, bidi controls (U+202A-202E, U+2066-2069), zero-width/BOM, and characters unsafe in file names.
+// eslint-disable-next-line no-control-regex
+const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff<>:"|?*]/g;
+const MAX_STEM = 100;
+
+/**
+ * "holiday.photo.JPG" -> "holiday.photo". Security C2: keeps only the last path segment, removes control and
+ * bidi characters and `<>:"/\|?*`, trims dots and spaces, caps at 100 chars, never empty.
+ */
+export function fileStem(originalName: string): string {
+  const base = (originalName.split(/[\\/]/).pop() ?? '').replace(UNSAFE, '');
   const dot = base.lastIndexOf('.');
-  const stem = (dot > 0 ? base.slice(0, dot) : base).trim();
-  return stem || 'image';
+  const stem = (dot > 0 ? base.slice(0, dot) : base).replace(/^[.\s]+|[.\s]+$/g, '');
+  return stem.slice(0, MAX_STEM).replace(/[.\s]+$/g, '') || 'image';
 }
 
 /** The extension comes from the MIME type actually produced (see encodeForExport). */
