@@ -59,7 +59,7 @@ Legend: **Auto** = covered by `tests/a11y/axe.spec.ts` (axe) or `tests/a11y/keyb
 | D3 | Status wording: model downloading, enhancing started, done (result size and scale), cancelled. Not every percent | 4.1.3 (AA) | Manual (read `#sr-status` text per state; confirm speech in NVDA/VoiceOver) |
 | D4 | `<progress>` has an accessible name containing "progress"; its value is not duplicated into the live region | 4.1.2 (A), 1.3.1 (A) | Auto (axe `progressbar-name`) + Manual |
 | D5 | `#sr-error` is `role="alert"`, present in the DOM before an error, message states the problem and the fix in text (SVG renamed `evil.png`, zero-byte, too large) | 3.3.1 (A), 3.3.3 (AA), 4.1.3 (AA) | Auto (`keyboard.spec.ts` role) + Manual (wording) |
-| D6 | Error moves no focus away unexpectedly; the Choose image control keeps focus or is the next stop | 3.3.1 (A), 2.4.3 (A) | Manual |
+| D6 | Error moves focus only to the error heading; Choose image is adjacent: one Shift+Tab from the error reaches it, and Tab goes on to "Try sample 1" (accepted order, A11Y-105b) | 3.3.1 (A), 2.4.3 (A) | Manual |
 | D7 | Original and enhanced images have meaningful `alt` ("Original upload", "Enhanced 2x"); decorative images `alt=""` | 1.1.1 (A) | Auto (axe `image-alt`) + Manual (wording) |
 | D8 | Honesty warning (`honesty-warning`, longest side < 64 px) is static text near the result, reachable in reading order, not colour only | 1.3.1 (A), 1.4.1 (A) | Manual (generated 48x40 PNG) |
 | D9 | Metrics table (`metrics-table`): `<th scope>` headers, caption or accessible name, "dB" units in text | 1.3.1 (A) | Auto (axe `th-has-data-cells`, `scope-attr-valid`) + Manual |
