@@ -7,6 +7,7 @@ import {
   decodeUpload,
   needsHonestyWarning,
   readHeaderSize,
+  readJpegSize,
   sniffImageType,
   validateFile,
 } from '../../src/lib/upload';
@@ -126,6 +127,29 @@ describe('readHeaderSize and the header pre-check (security P1-3)', () => {
   it('returns null for short or unparsed heads (JPEG, truncated)', () => {
     expect(readHeaderSize(PNG, 'image/png')).toBeNull();
     expect(readHeaderSize(JPEG, 'image/jpeg')).toBeNull();
+  });
+  // JPEG: SOI, an APP1 segment of `pad` bytes (EXIF/ICC stand-in), then SOFn with the size (security SEC-5).
+  const jpegHead = (w: number, h: number, pad = 0, sof = 0xc0) =>
+    new Uint8Array([0xff, 0xd8, 0xff, 0xe1, ((pad + 2) >> 8) & 255, (pad + 2) & 255, ...new Array<number>(pad).fill(0x41),
+      0xff, sof, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255, 3]);
+  it('reads the JPEG SOFn size, also behind a large EXIF segment and for progressive files', () => {
+    expect(readHeaderSize(jpegHead(640, 480), 'image/jpeg')).toEqual({ width: 640, height: 480 });
+    expect(readJpegSize(jpegHead(1234, 777, 40_000))).toEqual({ width: 1234, height: 777 });
+    expect(readJpegSize(jpegHead(300, 200, 0, 0xc2))).toEqual({ width: 300, height: 200 });
+  });
+  it('rejects a JPEG header that claims 50000 x 50000 before any decode; accepts a normal one', () => {
+    expect(checkBytes(1000, jpegHead(50000, 50000, 30_000), 'image/jpeg')).toEqual({ ok: false, reason: 'too-many-pixels' });
+    expect(checkBytes(1000, jpegHead(5000, 5000), 'image/jpeg')).toEqual({ ok: true, type: 'image/jpeg' });
+    expect(checkBytes(1000, jpegHead(1024, 768, 2000), 'image/jpeg')).toEqual({ ok: true, type: 'image/jpeg' });
+  });
+  it('does not crash on damaged JPEG segments (returns null, the decoder judges)', () => {
+    expect(readJpegSize(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 1, 0, 0, 0]))).toBeNull(); // length < 2
+    expect(readJpegSize(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 4, 0, 0]))).toBeNull(); // SOS before SOFn
+    expect(readJpegSize(new Uint8Array([0xff, 0xd8, 1, 2, 3, 4, 5]))).toBeNull(); // not at a marker
+  });
+  it('validateFile reads 64 KB of a JPEG and rejects the 50000 x 50000 one without decoding', async () => {
+    const bomb = new Blob([jpegHead(50000, 50000, 30_000), new Uint8Array(1000)], { type: 'image/jpeg' });
+    expect(await validateFile(bomb)).toEqual({ ok: false, reason: 'too-many-pixels' });
   });
   it('rejects a header that claims more than 25 MP, accepts exactly 25 MP', () => {
     expect(checkBytes(1000, pngHead(5001, 5000), 'image/png')).toEqual({ ok: false, reason: 'too-many-pixels' });

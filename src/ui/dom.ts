@@ -26,5 +26,5 @@ export function drawToCanvas(canvas: HTMLCanvasElement, img: { width: number; he
   canvas.height = img.height;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas unavailable');
-  ctx.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+  ctx.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height), 0, 0); // no copy: ImageData only reads it; our pixel data is never SharedArrayBuffer-backed
 }

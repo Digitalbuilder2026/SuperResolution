@@ -85,19 +85,21 @@ export const TEXT = {
   statusCancelled: 'Enhancement cancelled. Your image and settings are kept.',
   statusExport: (name: string): string => `Download started: ${name}`,
   statusFallback: (format: string): string => `This browser can't save ${format}. Saved as PNG instead.`,
-  // Not in copy.md (flagged for Lena): the image was reduced to fit the model's input cap.
-  statusDownscaled: (fromW: number, fromH: number, toW: number, toH: number, edge: number): string =>
-    `Image reduced from ${fromW} × ${fromH} to ${toW} × ${toH} px to fit the ${edge} px limit of this model.`,
+  // docs/design/copy.md section 4 (approved 2026-12-07): visible line under the result size and once in the status.
+  statusDownscaled: (fromW: number, fromH: number, toW: number, toH: number, edge: number, scale: number): string =>
+    `Your image was reduced from ${fromW} × ${fromH} to ${toW} × ${toH} px first. This model accepts up to ${edge} px on the longest side. The result is ${scale}× the reduced size.`,
+  technicalDetails: (message: string, code?: string): string => `Technical details: ${code ? `${code}: ` : ''}${message}`,
   downloadingModel: (quality: string, size: string): string => `Downloading ${quality} model (${size}, first time only)`,
   loadingFromCache: 'Loading model from cache',
   enhancingLine: (scale: number, quality: string, pct: number): string => `Enhancing ${scale}×, ${quality} · ${pct}%`,
   progressNameModel: 'Model download progress',
   progressNameEnhance: 'Enhancement progress',
+  zoomRegion: 'Enlarged image, scrollable',
   captionBefore: 'Before: bicubic',
   captionAfter: (scale: number): string => `After: AI, ${scale}×`,
   altBefore: (scale: number): string => `Original enlarged ${scale}× with bicubic`,
   altAfter: (scale: number, quality: string): string => `Enhanced ${scale}× with ${quality}`,
-  altOriginalCrop: 'Original (centre crop used as the known original)',
+  altOriginalCrop: (w: number, h: number): string => `Known original: centre crop of your image, ${w} × ${h} px`,
   sliderValueText: (n: number): string => `${n}% Before (bicubic), ${100 - n}% After (AI)`,
   loadTime: (ms: string, cached: boolean): string => `Model load: ${ms}${cached ? ' (cached)' : ''}`,
   enhanceTime: (ms: string): string => `Enhance: ${ms}`,

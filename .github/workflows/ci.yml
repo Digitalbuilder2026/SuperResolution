@@ -41,6 +41,11 @@ jobs:
           test -f dist/index.html
           test -d dist/models/esrgan-slim
           test -d dist/models/esrgan-medium
+      - name: Licence files are shipped in dist/ (SEC-1)
+        run: |
+          test -f dist/THIRD_PARTY_NOTICES.md
+          test -f dist/LICENSE
+          grep -q 'TERMS AND CONDITIONS FOR USE' dist/THIRD_PARTY_NOTICES.md
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E tests

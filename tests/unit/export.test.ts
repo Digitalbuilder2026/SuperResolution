@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { encodeForExport, exportFileName } from '../../src/lib/export';
+import { encodeForExport, exportFileName, fileStem } from '../../src/lib/export';
 
 describe('exportFileName', () => {
   it('builds <stem>_enhanced_<scale>x.<ext>', () => {
@@ -69,6 +69,19 @@ function fakeCanvas(produce: (type: string) => Blob | null): FakeCanvas {
 const asCanvas = (c: FakeCanvas) => c as unknown as HTMLCanvasElement;
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('fileStem code points and invisible characters (security SEC-10)', () => {
+  it('never splits a surrogate pair when cutting to 100 characters', () => {
+    const name = `${'a'.repeat(99)}😀😀.png`;
+    const stem = fileStem(name);
+    expect([...stem]).toHaveLength(100);
+    expect(stem.endsWith('😀')).toBe(true);
+    expect(stem).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+  });
+  it('removes soft hyphen, line separators and word joiners', () => {
+    expect(fileStem('a\u00adb\u2028c\u2029d\u2060e.png')).toBe('abcde');
+  });
+});
 
 describe('encodeForExport', () => {
   it('PNG: no quality argument, no fallback', async () => {

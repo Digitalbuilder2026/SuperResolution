@@ -2,6 +2,7 @@
 // the worker chunk and are never imported on the main thread.
 import { EnhanceCancelledError, EnhanceClient, EnhanceError, type EnhanceJob } from './enhance/client';
 import { getModel, modelFor, type ModelId, type Quality, type Scale } from './enhance/registry';
+import { BicubicClient, type BicubicJob } from './enhance/bicubicClient';
 import { upscaleBicubic } from './lib/bicubic';
 import { downscaleToEdge } from './lib/downscale';
 import { formatBytes } from './lib/format';
@@ -51,6 +52,7 @@ let busy = false;
 let job: EnhanceJob | null = null;
 let runToken = 0;
 let client: EnhanceClient | null = null;
+let bicubic: BicubicClient | null = null;
 let lastModel: ModelId | null = null;
 let resultView: ResultView | null = null;
 
@@ -263,9 +265,10 @@ async function runEnhance(): Promise<void> {
   // Security B6: never post a job above the model's maxInputEdge. Downscale first; the original stays for the thumbnail.
   const fitted = downscaleToEdge(input, entry.maxInputEdge);
   const reduced = fitted !== input;
-  const reducedNote = reduced ? TEXT.statusDownscaled(input.width, input.height, fitted.width, fitted.height, entry.maxInputEdge) : '';
+  const reducedNote = reduced ? TEXT.statusDownscaled(input.width, input.height, fitted.width, fitted.height, entry.maxInputEdge, scale) : '';
 
   setBusy(true);
+  el.cancel.focus(); // U-01: Enhance was just disabled while focused; keep keyboard focus in the busy controls
   el.bigJob.hidden = fitted.width * fitted.height <= BIG_JOB_PIXELS;
   const started = performance.now();
   const cachedGuess = lastModel === entry.id;
@@ -275,6 +278,9 @@ async function runEnhance(): Promise<void> {
   if (!cachedGuess) setStatus(TEXT.statusDownloading);
 
   client ??= new EnhanceClient();
+  bicubic ??= new BicubicClient();
+  // Before image (Normal mode) in its own worker, in parallel with the enhance. Test mode already has tc.bicubic.
+  const beforeJob: BicubicJob | null = tc ? null : bicubic.upscale(fitted, scale);
   const current = client.enhance(
     fitted,
     entry.id,
@@ -296,10 +302,15 @@ async function runEnhance(): Promise<void> {
 
   try {
     const out = await current.promise;
-    if (token !== runToken) return;
+    if (token !== runToken) {
+      beforeJob?.cancel();
+      return;
+    }
     lastModel = entry.id;
-    await nextTick(); // let the progress bar paint before the main-thread bicubic work
-    const before = tc ? tc.bicubic : upscaleBicubic(fitted, scale);
+    const before = tc ? tc.bicubic : await beforeJob!.promise.catch(() => upscaleBicubic(fitted, scale));
+    // Kenji L1: scoreTestCase compares `out.image` with `tc.truth` and throws on a size mismatch. That cannot happen
+    // here because tc.small is at most 256/scale px and every maxInputEdge is above that, so `fitted === input` in Test mode.
+    if (tc && reduced) throw new Error('Test mode input was reduced; scores would compare mismatched sizes');
     const rows = tc ? scoreTestCase(tc, { id: entry.id, label: entry.label, image: out.image, enhanceMs: out.timings.enhanceMs }) : undefined;
     if (token !== runToken) return;
     const warning = needsHonestyWarning(source.image) ? honestyNode('honesty-warning-result') : null;
@@ -323,6 +334,7 @@ async function runEnhance(): Promise<void> {
     setStatus(tc ? TEXT.statusDoneTest : TEXT.statusDone(out.image.width, out.image.height, seconds));
     resultView.heading.focus();
   } catch (err: unknown) {
+    beforeJob?.cancel();
     if (token !== runToken) return;
     setBusy(false);
     job = null;
@@ -333,11 +345,11 @@ async function runEnhance(): Promise<void> {
     }
     if (err instanceof EnhanceError) {
       const text = enhanceError(err.code);
-      showError(text, { detail: `Details: ${err.code}: ${err.message}`, retry: text.retry, smallerScale: text.smallerScale });
+      showError(text, { detail: TEXT.technicalDetails(err.message, err.code), retry: text.retry, smallerScale: text.smallerScale });
     } else {
       const message = err instanceof Error ? err.message : String(err);
       const text = enhanceError('enhance-failed');
-      showError(text, { detail: `Details: ${message}`, retry: true, smallerScale: true });
+      showError(text, { detail: TEXT.technicalDetails(message), retry: true, smallerScale: true });
     }
   }
 }
@@ -404,5 +416,8 @@ document.addEventListener('paste', (ev) => {
   void loadFile(file, false);
 });
 
-window.addEventListener('pagehide', () => client?.dispose());
+window.addEventListener('pagehide', () => {
+  client?.dispose();
+  bicubic?.dispose();
+});
 refreshEnhanceState();

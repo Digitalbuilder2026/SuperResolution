@@ -15,7 +15,7 @@
       <p class="privacy">Your image never leaves your device. Enhancement runs in this browser.</p>
     </header>
 
-    <main id="main" class="app">
+    <main id="main" class="app" tabindex="-1">
       <div class="layout">
         <div class="col-controls">
           <h1>Enhance an image</h1>
@@ -29,6 +29,8 @@
             <p class="dz-note">or paste with Ctrl+V / Cmd+V</p>
             <p class="dz-note">PNG, JPEG, WebP or GIF, up to 20 MB and 25 megapixels</p>
           </div>
+
+          <div id="sr-error" role="alert"></div>
 
           <div id="loaded" class="loaded" hidden>
             <canvas id="thumb" class="thumb" role="img" aria-label="Original upload" width="48" height="48"></canvas>
@@ -82,8 +84,6 @@
             <p id="big-job" class="help" hidden>This can take a while on this device. You can cancel at any time.</p>
           </div>
 
-          <div id="sr-error" role="alert"></div>
-
           <p class="scope-note">Blurry photos are upscaled, not deblurred. Version 0.1 makes images larger and sharper-looking. It does not remove blur.</p>
         </div>
 
@@ -93,7 +93,7 @@
       </div>
       <p id="sr-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
     </main>
-    <footer class="site-footer"><p>Version 0.1 · Models run locally and are served from this site.</p></footer>
+    <footer class="site-footer"><p>Version 0.1 · Models run locally and are served from this site. <a href="./THIRD_PARTY_NOTICES.md">Third-party notices</a></p></footer>
 
     <template id="honesty-template">
       <div class="notice warn" role="note">
@@ -138,7 +138,7 @@
             <li>Model load: Time to download and prepare the AI model. The first run is the slowest.</li>
             <li>Enhance: Time to process your image after the model is ready.</li>
             <li>Pixel art: For sprites and icons, plain enlargement can keep hard edges better than AI.</li>
-            <li>Transparent images: edges of transparent areas can show slight dark fringes after enhancing.</li>
+            <li>Transparent images: The edges of transparent areas can show a faint dark outline after enhancing.</li>
           </ul>
         </details>
         <div data-result-warning></div>

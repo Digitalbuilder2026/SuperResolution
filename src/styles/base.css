@@ -9,7 +9,7 @@
   --accent: #1d4ed8;
   --focus: #1d4ed8;
   --on-accent: #ffffff;
-  --border: #8a93a3;
+  --border: #6f7888;
   --danger-text: #8a1c1c;
   --danger-bg: #fdecec;
   --warn-text: #5c3d00;
@@ -130,6 +130,7 @@ progress { width: 100%; height: 1rem; accent-color: var(--accent); }
 
 /* Result */
 .result { margin-top: 0; }
+.result h2 { width: fit-content; }
 .result h2:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
 .stage-scroll { overflow: auto; border: 1px solid var(--border); background: var(--surface); }
 .stage { position: relative; display: grid; touch-action: pan-y; user-select: none; -webkit-user-select: none; --split: 50%; }
@@ -143,7 +144,7 @@ progress { width: 100%; height: 1rem; accent-color: var(--accent); }
 .stage[data-view='side'] .layer { grid-area: auto; }
 .stage[data-view='side'] .layer-original { display: none; }
 @media (min-width: 40rem) { .stage[data-view='side'] { grid-template-columns: 1fr 1fr; } }
-.stage.zoom { width: max-content; }
+.stage.zoom { width: max-content; touch-action: auto; }
 .stage.zoom .layer { width: auto; max-width: none; image-rendering: pixelated; }
 .stage.zoom[data-view='side'] { grid-template-columns: auto auto; }
 .caption {
@@ -173,7 +174,10 @@ progress { width: 100%; height: 1rem; accent-color: var(--accent); }
 .timings .detail { color: var(--muted); font-size: 0.9375rem; }
 .help-details { margin: 0.75rem 0; }
 .help-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.help-details summary::before { content: '\25B8\00a0'; }
+.help-details[open] summary::before { content: '\25BE\00a0'; }
 .export { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 0.5rem; }
+.field[hidden] { display: none; }
 .field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
 .field label { font-weight: 600; min-width: 7rem; }
 .field select { min-height: 44px; padding: 0 0.5rem; font: inherit; background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 6px; }

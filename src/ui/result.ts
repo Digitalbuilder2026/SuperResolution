@@ -46,6 +46,7 @@ export function renderResult(host: HTMLElement, input: ResultInput): ResultView 
   const after = qs<HTMLCanvasElement>(root, '.layer-after');
   const original = qs<HTMLCanvasElement>(root, '.layer-original');
   const divider = qs<HTMLElement>(root, '.divider');
+  const scroller = qs<HTMLElement>(root, '.stage-scroll');
 
   drawToCanvas(before, input.before);
   drawToCanvas(after, input.after);
@@ -55,7 +56,7 @@ export function renderResult(host: HTMLElement, input: ResultInput): ResultView 
   qs(root, '.caption-after').textContent = TEXT.captionAfter(input.scale);
   if (input.original) {
     drawToCanvas(original, input.original);
-    original.setAttribute('aria-label', TEXT.altOriginalCrop);
+    original.setAttribute('aria-label', TEXT.altOriginalCrop(input.original.width, input.original.height));
     original.hidden = false;
     qs<HTMLElement>(root, '[data-view="original"]').hidden = false;
   }
@@ -87,6 +88,8 @@ export function renderResult(host: HTMLElement, input: ResultInput): ResultView 
   let dragging = false;
   stage.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0 || stage.dataset.view !== 'wipe') return;
+    // Zoomed: the stage pans, and the divider moves only when grabbed by the divider itself (A11Y-102).
+    if (stage.classList.contains('zoom') && !(ev.target instanceof Element && ev.target.closest('.divider'))) return;
     dragging = true;
     stage.setPointerCapture(ev.pointerId);
     fromPointer(ev);
@@ -115,6 +118,16 @@ export function renderResult(host: HTMLElement, input: ResultInput): ResultView 
     const on = zoom.getAttribute('aria-pressed') !== 'true';
     zoom.setAttribute('aria-pressed', String(on));
     stage.classList.toggle('zoom', on);
+    // A scroller needs a tab stop and a name so keyboard users can pan it (A11Y-102, U-04).
+    if (on) {
+      scroller.tabIndex = 0;
+      scroller.setAttribute('role', 'region');
+      scroller.setAttribute('aria-label', TEXT.zoomRegion);
+    } else {
+      scroller.removeAttribute('tabindex');
+      scroller.removeAttribute('role');
+      scroller.removeAttribute('aria-label');
+    }
   });
 
   // Size and timings (separate values: plan 4.5, backlog SR-041 item 4).

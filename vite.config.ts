@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -26,10 +27,24 @@ export function cspMeta(): Plugin {
   };
 }
 
+// SEC-1: ship the licence texts with the site (Apache-2.0 for tfjs needs a copy; MIT notices). Emitted from the repo
+// root files at build time, so there is no second copy to keep in sync.
+export function licenceFiles(): Plugin {
+  return {
+    name: 'sr-licence-files',
+    apply: 'build',
+    generateBundle() {
+      for (const fileName of ['THIRD_PARTY_NOTICES.md', 'LICENSE']) {
+        this.emitFile({ type: 'asset', fileName, source: readFileSync(resolve(import.meta.dirname, fileName), 'utf8') });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   // Relative URLs: the build works at any path (HF Space iframe, /subdir/).
   base: './',
-  plugins: [cspMeta()],
+  plugins: [cspMeta(), licenceFiles()],
   worker: { format: 'es' },
   build: {
     target: 'es2022',
