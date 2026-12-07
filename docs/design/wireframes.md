@@ -83,7 +83,7 @@ Markup exactly as plan §5.3. Rules:
 | S0 | Empty | Drop zone, samples row, Scale, Quality and Test mode all **enabled** (decision 2026-12-07: keyboard users must reach them, and choices made first are kept); only Enhance is disabled, with the visible hint "Choose an image or a sample first." | copy §3, §4 | Tab order: skip link, nav, Choose image, sample-1, sample-2, Scale, Quality, Test mode (Enhance is skipped while disabled; `#sr-error` is empty and not focusable). Agreed with accessibility-compat-tester (Sam) |
 | S1 | Drag over, valid | Zone border 3 px `--focus`, tinted background, heading becomes "Drop to load image" | copy §3 | none (visual only) |
 | S1b | Drag over, not an image | Zone border `--danger` plus warning icon plus text "Only PNG, JPEG, WebP or GIF images" | copy §3 | none |
-| S2 | Rejected | Zone back to S0; error card in `#sr-error` (test id `upload-error`) | copy §6.1 | `#sr-error` sits directly after the drop zone and keeps `role="alert"` (double-speech check deferred, A11Y-104). Focus moves to the error heading (`tabindex="-1"`); the next Tab reaches Choose image, then the samples |
+| S2 | Rejected | Zone back to S0; error card in `#sr-error` (test id `upload-error`) | copy §6.1 | `#sr-error` sits directly after the drop zone and keeps `role="alert"` (double-speech check deferred, A11Y-104). Focus moves to the error heading (`tabindex="-1"`); Choose image is the stop just before `#sr-error`, so one Shift+Tab reaches it and Tab goes to "Try sample 1" (then the other samples) |
 | S3 | Loaded | Thumbnail (alt "Original upload"), "{name}, {w} × {h} px", "Replace image"; controls enabled; no scale is disabled; an input above the model's `maxInputEdge` is reduced at Enhance time and the result area says so (copy §4 "Image reduced") | copy §3, §4 | `#sr-status`: "Image loaded, {w} by {h} pixels."; focus stays where the user acted (Enhance is next in Tab order after controls) |
 | S3w | Loaded, longest side < 64 px | S3 plus the honesty warning card (`honesty-warning`) above Enhance; Enhance has `aria-describedby` pointing at it | copy §4 | Static text, not live; read when focus reaches Enhance |
 | S4 | Model downloading (first run) | Indeterminate `<progress>` (no `value`) named "Model download progress", label text, Cancel | copy §5 | `#sr-status`: "Downloading model." once |
@@ -257,9 +257,9 @@ The `<progress>` keeps its `aria-label` ("Model download progress" or "Enhanceme
 ### 5.1 Zoom 100% (decision 2026-12-07, A11Y-102 / U-04)
 | | Zoom off (unchanged) | Zoom on |
 |---|---|---|
-| Mouse | Press and drag anywhere on the stage moves the divider | Drag on the stage **pans** it (scrolls the region); the divider moves only when the drag starts on the divider grip |
+| Mouse | Press and drag anywhere on the stage moves the divider | The divider moves only when the drag starts on the divider grip. Mouse drag-to-pan is **planned v0.2** (not implemented in v0.1); mouse users pan with the scrollbar, wheel or Shift+wheel |
 | Touch | Vertical swipe scrolls the page, horizontal drag moves the divider (`touch-action: pan-y`) | One-finger drag pans the stage (`.stage.zoom` uses `touch-action: auto`); the grip keeps `touch-action: none` and moves the divider |
-| Keyboard | Slider keys on the divider (section 5) | Tab reaches two stops: the scroll region, then the divider. Region focused: arrows, PageUp/PageDown, Home/End scroll it (browser default). Divider focused: slider keys as in section 5 |
+| Keyboard | Slider keys on the divider (section 5) | Tab reaches two stops: the scroll region, then the divider. Region focused: arrows and PageUp/PageDown scroll it (browser default). Home/End do not pan horizontally (they scroll vertically, if at all), so use the arrows. Divider focused: slider keys as in section 5 |
 | Scroll region | none | `.stage-scroll` gets `tabindex="0"`, `role="region"`, `aria-label="Enlarged image, scrollable"`; all three removed when Zoom turns off |
 | Focus ring | n/a | Same two-tone ring as the divider on the region |
 Toggling Zoom keeps focus on the Zoom button. The divider keeps its value while panning. Real-phone check of touch panning is still open.
@@ -274,7 +274,7 @@ Toggling Zoom keeps focus on the Zoom button. The divider keeps its value while 
 | Change Scale/Quality after a result | Result stays visible, labelled with the settings that produced it; Enhance is ready for a new run. |
 | Enhance while busy | Disabled; no queued jobs. |
 | Cancel | Aborts the worker job, shows S6 and keeps image and settings. |
-| Zoom on | Pan by drag, touch or keys (section 5.1); the divider moves only from its own grip or slider keys. |
+| Zoom on | Pan by scrollbar, wheel, touch or arrow keys when the region is focused (section 5.1); mouse drag-to-pan is planned v0.2; the divider moves only from its own grip or slider keys. |
 | Test mode on | Helper text visible; Enhance runs `prepareTestCase` first; S9 on success. |
 | Reload | Nothing is stored; no cookies, no storage of images. |
 
