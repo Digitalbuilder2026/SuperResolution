@@ -8,13 +8,14 @@
   <link rel="stylesheet" href="/src/styles/base.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <a class="brand" href="./index.html">SuperResolution</a>
     <nav aria-label="Main"><a href="./index.html">Enhance</a> <a href="./how-it-works.html">How it works</a> <a href="./resources.html" aria-current="page">Resources</a></nav>
     <p class="privacy">Your image never leaves your device. Enhancement runs in this browser.</p>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <h1>Resources</h1>
     <p>These are the sources this project relies on. Links go to official pages and open in a new tab. For a plain-English summary, see <a href="./how-it-works.html">How it works</a>.</p>
 
@@ -53,8 +54,16 @@
     <h2>Models and papers</h2>
     <ul>
       <li><a href="https://arxiv.org/abs/1809.00219" target="_blank" rel="noopener noreferrer">ESRGAN: Enhanced Super-Resolution Generative Adversarial Networks, Wang et al., 2018 (opens in a new tab)</a></li>
+      <li><a href="https://arxiv.org/abs/1711.06077" target="_blank" rel="noopener noreferrer">The Perception-Distortion Tradeoff, Blau and Michaeli, 2018 (opens in a new tab)</a>: why a sharper-looking result can score a lower PSNR.</li>
       <li><a href="https://upscalerjs.com/models/available/upscaling/esrgan-slim" target="_blank" rel="noopener noreferrer">UpscalerJS model page: ESRGAN slim (opens in a new tab)</a></li>
       <li><a href="https://upscalerjs.com/models/available/upscaling/esrgan-medium" target="_blank" rel="noopener noreferrer">UpscalerJS model page: ESRGAN medium (opens in a new tab)</a></li>
+    </ul>
+
+    <h2>Licences</h2>
+    <p>These files ship with the app. They list the licence of every part of it.</p>
+    <ul>
+      <li><a href="./THIRD_PARTY_NOTICES.md">Third-party licences</a>: the licence of each library, model and sample image the app uses.</li>
+      <li><a href="./LICENSE">Project licence</a>: the licence of SuperResolution itself.</li>
     </ul>
 
     <h2>Sample images</h2>

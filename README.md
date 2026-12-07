@@ -79,6 +79,8 @@ Turn on **Test mode: compare with a known original** and use a sharp image. The 
 - The model predicts missing detail. It can draw letters, numbers or faces that were never there. Don't use an enhanced image as evidence.
 - Below 64 px on the longest side, the app shows a warning because the model has very little to work with.
 - Pixel art keeps hard edges better with simple nearest-neighbour scaling than with ESRGAN.
+- Known gap: when the app reduces an oversized image, it uses the canvas `imageSmoothingQuality` setting. The quality of that reduction was checked in Chromium only. Firefox and Safari were not tested, so the reduced image may look different there.
+- Not yet included: `esrgan-thick`, `maxim-deblurring` (blur removal), 8x scaling and WebGPU. They are deferred, not rejected ([docs/plan.md](docs/plan.md), PL-01).
 - Uploads are limited to 20 MB and 25 megapixels. PNG, JPEG, WebP and GIF are accepted. SVG is always rejected.
 - Input size limits: the longest side is 1024 px for **Fast** and 768 px for **Balanced**. These limits are provisional until they are measured on real devices. If your image is larger, the app reduces it to the limit first and tells you, then enhances the reduced image. Your original file is not changed.
 
