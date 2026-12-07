@@ -112,6 +112,7 @@ An orchestrator runs 11 specialist agents (research, design, ML, frontend, perfo
 - [Lab report](docs/report/lab-report.md): aim, method, results and limits.
 - [Content Security Policy and threat checklist](docs/security/csp.md)
 - [Decisions](docs/decisions.md)
+- [Build report](docs/build-report.md): who did what, every handoff, peer reviews and open items.
 - [Plan](docs/plan.md) and [backlog](docs/backlog.md)
 
 ## Deploy to Hugging Face Space

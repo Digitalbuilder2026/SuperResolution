@@ -22,12 +22,23 @@ Owner: devops-release-engineer (Otto). Deploys are run by hand from GitHub Actio
 Choosing a tag in the ref selector is standard GitHub behaviour but has not been rehearsed here. Confirm it on the first rollback drill.
 
 ## Unreleased — v0.1.0
-Not tagged and not deployed. Built so far (from `docs/status.md`, P1 done on 2026-12-07):
-- Vite + TypeScript app scaffold, config and scripts (SR-001); upload validation, decode and the honesty rule (SR-002); export and formatting helpers (SR-003).
-- Bicubic baseline and shared image type (SR-010); model registry and definitions for esrgan-slim and esrgan-medium at x2/x3/x4 (SR-011); PSNR/SSIM and Test mode math (SR-031).
-- Self-hosted model weights copied from the pinned npm packages, hashed in `docs/weights.lock` (SR-021); worker protocol, worker and client (SR-020, finishing).
-- Wireframes and copy (SR-040); sample photos and licences (SR-005); third-party notices (SR-006); "How it works" and "Resources" pages (SR-050, SR-051).
-- Playwright config, fixtures and e2e specs (SR-060); accessibility checklist and axe spec (SR-070); CSP and threat checklist (SR-080).
-- CI and deploy workflows and the Space card (SR-085); README with deploy steps (SR-052, in progress).
+Not tagged and not deployed. Signed off by the project lead on 2026-12-07 (SR-095) with four conditions; the deploy (SR-093) is postponed by the user until the Space and the `HF_TOKEN` secret exist. State from `docs/status.md`, on `main` at `f017aa1` plus docs commits.
 
-Not in v0.1.0: esrgan-thick "Best" quality (SR-090), MAXIM Blurry mode (SR-091), lab report (SR-092), the Space deploy (SR-093).
+What v0.1.0 contains:
+- Browser-only enhancement with ESRGAN slim ("Fast") and ESRGAN medium ("Balanced") at 2x, 3x and 4x, run in a Web Worker with progress and Cancel (SR-011, SR-020, SR-021, SR-041). Model weights are self-hosted and hashed in `docs/weights.lock`.
+- Bicubic baseline shown next to the AI result, with the bicubic image made in a second worker so the page stays responsive. Compare slider with keyboard control and a zoom region.
+- Test mode with PSNR and SSIM that match `cv2.PSNR` and scikit-image (SR-010, SR-031), and the honesty warning for images under 64 px on the longest side.
+- Upload validation (type sniffing, 20 MB, 25 megapixels, JPEG header pre-check), PNG, JPEG and WebP export, two CC0 sample photos, "How it works" and "Resources" pages.
+- Content Security Policy added at build time, licence files shipped in `dist/`, and an end-to-end guard that fails any request outside the app's own origin.
+- README with run and deploy steps, MIT LICENSE, third-party notices, the lab report (`docs/report/lab-report.md`, SR-092) and the build report (`docs/build-report.md`, SR-053).
+
+Fix round (done): licence files in `dist/` (SEC-1, SEC-2), bicubic off the main thread, focus, zoom and skip-link fixes (A11Y-101, 102, 103, 105, 106), JPEG pre-check (SEC-5), and CI and deploy gates (SEC-4, SEC-14).
+
+Gates passed on `f017aa1`: 127/127 unit tests; 45/45 Playwright tests plus 4 new specs (Chromium); 28/28 accessibility tests; security review not blocked; performance budgets met (longest main-thread task 125 ms or less, startup JavaScript 12.3 KB gzipped); GitHub CI success. Evidence: `docs/build-report.md` section 6.
+
+Conditions still open (from `docs/status.md`):
+1. Push the sign-off commit with CI green (R20).
+2. At the first deploy, check on the live Space that only its own origin is contacted (E4), then run the smoke test.
+3. Apply the user's answer on the Test-mode honesty warning, if it differs from today's rule, as a v0.1.x change.
+
+Known limits: no Firefox, Safari, real-device, real-GPU or screen-reader testing yet; all timings are from a software GPU. Deferred to v0.2: items A11Y-104, 107 to 110, U-08, SEC-7 to 9, `esrgan-thick` "Best" quality (SR-090) and MAXIM Blurry mode (SR-091). See `docs/status.md`.
