@@ -20,7 +20,7 @@
 | Results and report (SR-092) | PSNR/SSIM parity with cv2/skimage exact; results table; lab report draft | `docs/report/results-v0.1.md`, `docs/report/lab-report.md` |
 | README, deploy prepared (SR-052, SR-085) | Run, use and deploy steps ("not yet deployed"); deploy workflow dispatch-only from `main`/`v*` on main, all gates rerun before upload | `README.md`, `.github/workflows/deploy.yml` |
 | CI on GitHub | `success` on `f017aa1` and every later commit through `c47c5dc` (`npm ci`, pins, typecheck, unit, build, licence files, e2e, `npm audit`) | `gh run list` 2026-12-07 |
-| Traceability | 34 rows ✅ (R6 unit-only, R18 local only, L7 doc only); R19, R20 ⬜ (conditions 1, 2); R17 ⏸; D-FUT deferred | `docs/traceability.md` |
+| Traceability | 36 rows ✅ (R6 unit-only, R18 local only, L7 doc only), incl. R19/R20 after conditions 1–2 were met; R17 ⏸; D-FUT deferred | `docs/traceability.md` |
 | Decisions at sign-off | A11Y-105b: accept "one Shift+Tab reaches Choose image" (wireframes S2 and checklist D6 reworded); A11Y-110: mouse drag-to-pan → v0.2 (wireframes §5.1/§6 reworded) | `docs/decisions.md` 2026-12-07 |
 
 ### Deferred to v0.2
@@ -47,10 +47,10 @@
 - **Repository settings (user):** branch/tag protection for `main` and `v*` (Ines §6.7; Otto handoff 57).
 
 ### Next
-- technical-writer: SR-053 `docs/build-report.md`; refresh `docs/releases.md` "Unreleased — v0.1.0" (still says P1 state).
-- orchestrator: commit + push the sign-off docs and build report; confirm CI green; project-lead ticks R19/R20.
-- Deploy (SR-093) when the user creates the Space and adds `HF_TOKEN`.
-
+- Conditions 1 and 2 **met**: `docs/build-report.md` on `main` at `0049adc` (reviewed by project-lead); sign-off `4c98340` and `0049adc` pushed, GitHub CI `success` on both. R19 and R20 ✅; SR-053 done; SR-095 signed off.
+- **Deploy (SR-093): postponed by the user** until the Space exists and `HF_TOKEN` is added.
+- **E4 after the first deploy** (condition 3): Ines checks the live Space contacts only its own origin; then smoke test, R17 ✅.
+- **User's two open questions:** (a) Test-mode honesty warning when the model's input is under 64 px (condition 4); (b) branch/tag protection for `main` and `v*` in the GitHub settings.
 
 ## 2026-12-07 — P4 fix round
 - **Done (P4 reviews):** Ines `docs/security/review-v0.1.md` (BLOCKED on H2), Sam `docs/qa/a11y-review-v0.1.md` (0 axe violations, 2 major), Lena `docs/design/ux-review-v0.1.md` (2 High), Kenji `docs/report/results-v0.1.md` (PSNR/SSIM parity exact).

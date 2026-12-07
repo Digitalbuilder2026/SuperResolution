@@ -67,3 +67,4 @@ One line per handoff. The orchestrator (main session) relays every handoff: expe
 | 61 | Sign-off | all experts (via orchestrator) | project-lead (Margo) | SR-095 v0.1 sign-off | docs/status.md, docs/decisions.md, docs/traceability.md, docs/backlog.md |
 | 62 | Sign-off | project-lead (Margo) | technical-writer (Clara) | SR-053 build report (who did what, every handoff) + releases.md v0.1.0 | docs/build-report.md, docs/releases.md, README.md |
 | 63 | Sign-off | technical-writer (Clara) | project-lead (Margo) | Accept build report; tick R19/R20 once CI passes | docs/traceability.md, docs/backlog.md, docs/status.md |
+| 64 | Sign-off | project-lead (Margo) | orchestrator → user | SR-095 signed off; R19/R20 ✅ (36 rows ✅); remaining: deploy (postponed), E4 after deploy, two user questions | docs/traceability.md, docs/backlog.md, docs/status.md |

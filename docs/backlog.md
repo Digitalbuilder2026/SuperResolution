@@ -165,12 +165,12 @@ All pairs of plan §6 run as one parallel group. Each reviewer's findings go in 
 ## Phase P5: Final
 
 ### SR-053 Build report (who did what, every handoff)
-Owner: technical-writer · Reviewers: project-lead · Milestone: M4 · Status: todo (sign-off condition 1: needed before the sign-off push) · Phase: P5
+Owner: technical-writer · Reviewers: project-lead · Milestone: M4 · Status: done (`0049adc`; reviewed by project-lead 2026-12-07) · Phase: P5
 Files: `docs/build-report.md`. Input: `docs/handoff-log.md` (orchestrator) and every expert report.
 Acceptance: table per expert (role, items, files, reviewer of what); every handoff in order; gates and results; open items.
 
 ### SR-095 Sign-off v0.1
-Owner: project-lead · Reviewers: none (user is informed) · Milestone: M1 · Status: signed off with conditions 2026-12-07 (closes when R19 and R20 are ✅; see `docs/status.md`) · Phase: P5
+Owner: project-lead · Reviewers: none (user is informed) · Milestone: M1 · Status: signed off 2026-12-07 (R19, R20 ✅; remaining conditions 3–4 apply at deploy / on the user's answer, see `docs/status.md`) · Phase: P5
 Files: `docs/traceability.md`, `docs/status.md`.
 Acceptance: every non-deploy traceability row ✅ (feature + passing test + doc); deploy rows ⏸ (postponed by user); then the orchestrator commits and pushes to `main`.
 
