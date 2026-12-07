@@ -65,11 +65,11 @@ export function parseSize(text: string): { width: number; height: number } {
   return { width: Number(m[1]), height: Number(m[2]) };
 }
 
-export const choose = (page: Page, scale: '2×' | '3×' | '4×', quality: 'Fast' | 'Balanced') =>
-  Promise.all([
-    page.getByRole('radio', { name: scale }).check(),
-    page.getByRole('radio', { name: quality }).check(),
-  ]);
+// Sequential on purpose: two .check() calls in Promise.all race on the single mouse (found by Tomas).
+export async function choose(page: Page, scale: '2×' | '3×' | '4×', quality: 'Fast' | 'Balanced') {
+  await page.getByRole('radio', { name: scale }).check();
+  await page.getByRole('radio', { name: quality }).check();
+}
 
 /** Click Enhance and wait until the result is on screen (result size and enhance timing visible). */
 export async function enhanceAndWait(page: Page) {
