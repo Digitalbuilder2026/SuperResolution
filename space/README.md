@@ -4,6 +4,7 @@ emoji: 🔍
 colorFrom: indigo
 colorTo: blue
 sdk: static
+license: mit
 app_file: index.html
 pinned: false
 short_description: Enhance pixelated or blurry images in your browser

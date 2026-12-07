@@ -1,12 +1,15 @@
 # Releases
 
-Owner: devops-release-engineer (Otto). Deploys are run by hand from GitHub Actions (`deploy.yml`, `workflow_dispatch`). No deploy has happened yet (SR-093 is postponed until the Space and the `HF_TOKEN` secret exist).
+Owner: devops-release-engineer (Otto). Deploys are run by hand from GitHub Actions (`deploy.yml`, `workflow_dispatch`), and only from `main` or a `v*` tag (other refs skip the job). No deploy has happened yet (SR-093 is postponed until the Space and the `HF_TOKEN` secret exist).
 
 ## Versioning policy
 - Semver tags `vX.Y.Z` on `main`. `package.json` `version` matches the tag.
 - MAJOR: a breaking change to the user-facing behaviour or the pinned stack (needs Project Lead approval). MINOR: a new feature (for example "Best" quality with esrgan-thick, Blurry mode). PATCH: fixes, docs and copy only.
 - Pinned versions (`@tensorflow/tfjs` 4.11.0, `upscaler` 1.0.0, `@upscalerjs/*`) change only with Project Lead approval, and say so in the release notes.
 - Release checklist: CI green on `main`; `npm audit --omit=dev --audit-level=high` clean; `git diff --exit-code docs/weights.lock` clean after a build; QA and security sign-off; Project Lead approval; the user has added `HF_TOKEN`. Then tag, add the notes below, and run the deploy workflow.
+- The deploy job re-runs its own gates before any upload, so it does not depend on a past CI run (and a rollback to an old tag works): licence-file check (`dist/THIRD_PARTY_NOTICES.md` containing 'TERMS AND CONDITIONS FOR USE', and `dist/LICENSE`), `npm audit --omit=dev --audit-level=high`, unit tests, Chromium e2e. CI runs the same licence check after build.
+- `space/README.md` front-matter carries `license: mit` (not listed on the Spaces config reference page; it is general repo-card metadata). Confirm the Hub accepts it at the first deploy.
+- Actions stay pinned to major tags (`@v6`, `@v7`); SHA pinning was not done because no trustworthy local source for the SHAs exists (SEC-9, optional).
 - Tag only when `.github/workflows/deploy.yml` and `space/README.md` are in the tagged commit, because a rollback runs the workflow file from that tag.
 
 ## Rollback
