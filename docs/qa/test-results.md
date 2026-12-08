@@ -138,3 +138,46 @@ All four are now asserted by `zoom-error-original-alt.spec.ts` and pass: the zoo
 | 10 Build passes, startup JS < 200 kB gz | PASS: 12.3 kB gz main chunk (tfjs worker chunk 300 kB gz is lazy). Build not re-run by QA, `dist/` inspected | gate table above |
 
 SR-060: config and 14 e2e spec files plus unit tests exist and pass, the request guard runs in every e2e test, downloads are asserted by content (magic bytes, IHDR size), `--trace off` throughout. One `waitForTimeout(300)` exists in `upload-drop-paste.spec.ts` as a deliberate negative assertion (a wrong paste handler needs time to act); it is commented as such. **Verdict: PASS for the Chromium local proof.** Remaining conditions are the "Not verified" list above (other browsers and real devices, real-Safari WebP, visual baselines), none of which this environment can close.
+
+## Live Space check (2026-12-08)
+
+Manual README deploy step 6, run by Dana against the live Space `https://digitalbuilder2026-superresolution.static.hf.space`. `/version.txt` returned `aaf20944945c239cd04f73d356d86d76231fbb4f`. Throwaway Playwright script (not in the repo), Chromium 158 from `/opt/pw-browsers/chromium-1243`, headless, software WebGL (SwiftShader), traces off, `deviceScaleFactor` 2, viewport 1280x900, traffic through the sandbox proxy. One run.
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Page loads, title, main UI | PASS | HTTP 200, `load` event at 789 ms. Title `SuperResolution: enhance images in your browser`. Headings "Enhance an image" and "Drop an image here". `Choose image` input, 5 scale/quality radios and an `Enhance` button present. |
+| 1 | Console errors | PASS | 0 console messages of any type and 0 page errors across all three pages and the enhance run. |
+| 1 | CSP violations | PASS | 0 (no `Refused to ...` message). CSP meta present on all three pages: `default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'`. |
+| 2 | Sample upload, Balanced 2x, Enhance, done | PASS | `public/samples/coffee-128.png`, Balanced + 2x, `#sr-status` = "Done. 256 by 170 pixels in 23.7 seconds." Result size 256 x 170 px (2x of 128 x 85). |
+| 2 | Before/after compare | PASS | Slider `Comparison divider` present and visible. |
+| 2 | Export | PASS | Download `coffee-128_enhanced_2x.png`, 97,840 bytes, PNG signature OK, IHDR 256 x 170. |
+| 3 | All requests to the Space origin | **FAIL (finding, see below)** | 2 hosts contacted. |
+| 3 | Models load from `./models/` | PASS | `/models/esrgan-medium/x2/model.json` and `/models/esrgan-medium/x2/group1-shard1of1.bin` requested on the Space origin. No jsDelivr request. |
+| 4 | `/how-it-works.html`, `/resources.html` | PASS | Both HTTP 200. Titles `How it works - SuperResolution` and `Resources - SuperResolution`, one `h1` each, CSP meta present. |
+| 5 | Screenshot | DONE | `docs/qa/screenshots/live-space-2x.png` (full page, finished 2x result, 1.3 MB). |
+
+### Timings (this environment: headless Chromium, software WebGL, first run, no cache)
+| Step | Time |
+|---|---|
+| Page `load` | 789 ms |
+| Model load (shown by the app) | 5.4 s |
+| Enhance (shown by the app) | 18.0 s |
+| Click Enhance to Done (wall clock) | 24.0 s |
+
+These are SwiftShader timings, not GPU timings, so they are not a performance budget result.
+
+### Hosts contacted (15 requests in total, http/https/ws)
+| Host | Requests | What |
+|---|---|---|
+| `digitalbuilder2026-superresolution.static.hf.space` | 14 | pages, assets, workers, `model.json`, and the first request for `group1-shard1of1.bin` |
+| `us.aws.cdn.hf.co` | 1 | the weight file `group1-shard1of1.bin` (see finding) |
+
+### Finding LIVE-1: model weight file is served from another host (E4 says High)
+The Space answers `GET /models/esrgan-medium/x2/group1-shard1of1.bin` with **HTTP 302** to a signed URL on `https://us.aws.cdn.hf.co/xet-bridge-us/...` (Hugging Face's own Xet/LFS CDN). Confirmed with `curl -I`. The browser follows it, and the model loads. It is the only request to a host other than the Space origin, and only the weight file takes that path (`model.json` is served directly).
+- **Why it happens (likely, not confirmed):** Hugging Face stores large files in a Space with Xet/LFS and redirects to its CDN. The repo's `./models/` copy is therefore not purely same-origin on the live Space.
+- **E4 reading:** "any request to another host is High" applies literally. The host is Hugging Face's own infrastructure, the URL carries no user data (only a signed path), and no image bytes leave the browser, so the privacy claim "image never leaves your device" is not contradicted by this request. Whether it is High or an accepted exception is Margo's and Ines's call.
+- **Open question:** page CSP is `connect-src 'self'`, yet the redirect target loaded with 0 violations. The model is fetched inside `enhance.worker-*.js`, and the meta CSP covers the document, not the worker. I did not determine which policy applies to the worker fetch, so `docs/security/csp.md` should not claim `connect-src 'self'` protects the weight fetch on the live Space until Ines checks. The worker script is served with `content-security-policy: default-src 'none'; sandbox` (Space header, from `curl -I`).
+- **Where the `version.txt`-based smoke test falls short:** `deploy.yml` polls `version.txt` and the page HTML only, so it cannot catch this.
+
+### Not verified here
+Real GPU, other browsers, other models or scales, cached second run on the live Space, Test mode on the live Space, mobile emulation, Lighthouse, response headers beyond the two `curl -I` calls, and whether the CDN redirect behaves the same from other regions.

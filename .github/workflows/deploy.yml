@@ -98,12 +98,22 @@ jobs:
             https://*) SPACE_URL="${host%/}"; echo "Polling host from Hub API: $SPACE_URL" ;;
             *) echo "::warning::Hub API gave no usable host; falling back to $SPACE_URL" ;;
           esac
-          for _ in $(seq 1 20); do
-            live=$(curl -fsS "$SPACE_URL/version.txt" || true)
-            if [ "$live" = "$COMMIT_SHA" ]; then
-              curl -fsS "$SPACE_URL/" | grep -qi '<html' && echo "Live: $SPACE_URL ($COMMIT_SHA)" && exit 0
+          # Static Spaces can take more than 5 minutes to serve a new commit (deploy run #3), so poll for 15 minutes.
+          # A cache-busting query avoids a stale CDN copy. Logged lines carry only status + the first 41 bytes served.
+          for attempt in $(seq 1 60); do
+            out=$(mktemp)
+            code=$(curl -sS -o "$out" -w '%{http_code}' "$SPACE_URL/version.txt?t=$(date +%s)" 2>/dev/null) || code="error"
+            if [ "$code" = "error" ]; then
+              served="error"
+            else
+              served=$(head -c 41 "$out" | tr -c '[:alnum:]' '.')
             fi
+            rm -f "$out"
+            if [ "$code" = "200" ] && [ "$(printf '%s' "$served" | head -c 40)" = "$COMMIT_SHA" ]; then
+              curl -fsS "$SPACE_URL/?t=$(date +%s)" | grep -qi '<html' && echo "Live: $SPACE_URL ($COMMIT_SHA) after attempt $attempt" && exit 0
+            fi
+            echo "attempt $attempt/60: HTTP $code, served: $served"
             sleep 15
           done
-          echo "::error::Space did not serve $COMMIT_SHA within 5 minutes"
+          echo "::error::Space did not serve $COMMIT_SHA within 15 minutes (60 attempts x 15 s)"
           exit 1

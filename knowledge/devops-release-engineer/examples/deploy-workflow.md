@@ -21,8 +21,8 @@ Design decisions:
 - **Exact mirror**: `--delete="*"` removes stale hashed assets. `.gitattributes` is never deleted.
   `space/README.md` (proposed location for the Space front-matter README, see
   `space-readme.md`) is copied into `dist/` so it is part of the upload.
-- **Smoke test**: `version.txt` holds the commit SHA. The job polls the live URL for up to 5 minutes
-  until it serves that SHA, then checks the page returns HTML. Static Spaces are served from
+- **Smoke test**: `version.txt` holds the commit SHA. The job polls the live URL for up to 15 minutes (60 x 15 s; deploy run #3 showed a
+  static Space can need more than 5 minutes to serve a new commit) until it serves that SHA, then checks the page returns HTML. Static Spaces are served from
   `https://<owner>-<space>.static.hf.space` (evidence: Hub API `host` field, retrieved 2026-12-08; the
   plain `.hf.space` form returned 404 for `version.txt`). The smoke step resolves `host` from
   `GET https://huggingface.co/api/spaces/$SPACE_ID` first and uses `SPACE_URL` only as a fallback.
@@ -94,14 +94,19 @@ jobs:
         env:
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          for _ in $(seq 1 20); do
-            live=$(curl -fsS "$SPACE_URL/version.txt" || true)
-            if [ "$live" = "$COMMIT_SHA" ]; then
-              curl -fsS "$SPACE_URL/" | grep -qi '<html' && echo "Live: $SPACE_URL ($COMMIT_SHA)" && exit 0
+          # Poll 15 minutes; cache-bust the request; log attempt, HTTP status and first 41 bytes served.
+          for attempt in $(seq 1 60); do
+            out=$(mktemp)
+            code=$(curl -sS -o "$out" -w '%{http_code}' "$SPACE_URL/version.txt?t=$(date +%s)" 2>/dev/null) || code="error"
+            if [ "$code" = "error" ]; then served="error"; else served=$(head -c 41 "$out" | tr -c '[:alnum:]' '.'); fi
+            rm -f "$out"
+            if [ "$code" = "200" ] && [ "$(printf '%s' "$served" | head -c 40)" = "$COMMIT_SHA" ]; then
+              curl -fsS "$SPACE_URL/?t=$(date +%s)" | grep -qi '<html' && echo "Live: $SPACE_URL ($COMMIT_SHA) after attempt $attempt" && exit 0
             fi
+            echo "attempt $attempt/60: HTTP $code, served: $served"
             sleep 15
           done
-          echo "::error::Space did not serve $COMMIT_SHA within 5 minutes"
+          echo "::error::Space did not serve $COMMIT_SHA within 15 minutes (60 attempts x 15 s)"
           exit 1
 ```
 
