@@ -19,7 +19,7 @@ Every number comes from a file in this repo. The sources are `docs/handoff-log.m
 
 ## 1. The app and how to run it
 
-SuperResolution is a browser-only image enhancer. You choose a pixelated or low-resolution image, pick a scale (2×, 3× or 4×) and a quality (Fast or Balanced), and an ESRGAN model enlarges it in your browser. The app shows a bicubic baseline next to the AI result, offers a Test mode that measures PSNR and SSIM against a known original, and exports PNG, JPEG or WebP. There is no server-side inference, and the models are served from the same site. It runs on UpscalerJS 1.0.0 and TensorFlow.js 4.11.0 (pinned). The plan is a public static Hugging Face Space, but the deploy is postponed by the user, so there is no public link yet.
+SuperResolution is a browser-only image enhancer. You choose a pixelated or low-resolution image, pick a scale (2×, 3× or 4×) and a quality (Fast or Balanced), and an ESRGAN model enlarges it in your browser. The app shows a bicubic baseline next to the AI result, offers a Test mode that measures PSNR and SSIM against a known original, and exports PNG, JPEG or WebP. There is no server-side inference. The app ships its own model files. On the live Space, Hugging Face redirects the weight `.bin` files to its own CDN (a host ending in `.hf.co`), an accepted exception (LIVE-1; see [csp.md section 1.6](security/csp.md)). It runs on UpscalerJS 1.0.0 and TensorFlow.js 4.11.0 (pinned). The plan is a public static Hugging Face Space, but the deploy is postponed by the user, so there is no public link yet.
 
 To run it (Node.js 22.12 or newer; see the [README](../README.md#run-locally)):
 
@@ -252,7 +252,7 @@ The following table lists the gates and where to read the evidence. Counts are f
 This list follows [status.md](status.md).
 
 ### Open items (this environment cannot close them)
-- **E4 after the first deploy.** Ines checks on the live Space that only its own origin is contacted, and records the response headers. Any other host is High and blocks the release. Then the deploy smoke test and a Lighthouse run.
+- **E4 after the first deploy.** Ines checks on the live Space that only its own origin is contacted, and records the response headers. Any other host is High and blocks the release, except the accepted LIVE-1 redirect of the weight `.bin` files to a host ending in `.hf.co` ([csp.md section 1.6](security/csp.md)). Status: done on 2026-12-08, NOT BLOCKED ([review-v0.1.md section 7](security/review-v0.1.md)); the Lighthouse run is still open. Then the deploy smoke test and a Lighthouse run.
 - **Real devices and GPUs.** Every timing so far is on SwiftShader. The `esrgan-slim` ×4 512 px budgets (under 5 s desktop, under 20 s phone) and the provisional input caps (slim 1024 px, medium 768 px) need a real-GPU pass. Touch panning of the zoom region needs a real phone.
 - **Firefox and Safari.** Not run (Chromium only). This includes real-Safari WebP fallback (simulated today), `imageSmoothingQuality` (Kenji L5), and worker CSP behaviour.
 - **Screen readers.** No NVDA or VoiceOver pass. This blocks the choice on A11Y-104.

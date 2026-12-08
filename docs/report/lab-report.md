@@ -26,7 +26,7 @@ This report covers pixelated or low-resolution input. Blur removal (MAXIM deblur
 
 - **Tiling:** the image is processed in 64 px tiles (`patchSize` 64) with 4 px of padding. One fixed tile shape means WebGL compiles its shaders once. Padding 2 left visible seams; padding 4 cut them. The evidence is in the comments of `src/enhance/registry.ts`.
 - **Input limits:** longest side 1024 px for Fast and 768 px for Balanced. These limits are provisional (see [docs/decisions.md](../decisions.md)).
-- **Weights:** self-hosted in the app's own origin. No request leaves the origin.
+- **Weights:** shipped with the app and requested from the app's own origin. On the live Hugging Face Space, the origin redirects the weight `.bin` files (302) to Hugging Face's CDN, a host ending in `.hf.co`. The user accepted this as a documented exception (LIVE-1, 2026-12-08; see [csp.md section 1.6](../security/csp.md)). No image data is sent. Local runs and the e2e tests make no cross-origin request.
 
 ### 2.3 Test-mode protocol
 

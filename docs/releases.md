@@ -38,7 +38,7 @@ Gates passed on `f017aa1`: 127/127 unit tests; 45/45 Playwright tests plus 4 new
 
 Conditions still open (from `docs/status.md`):
 1. Push the sign-off commit with CI green (R20).
-2. At the first deploy, check on the live Space that only its own origin is contacted (E4), then run the smoke test.
+2. At the first deploy, check on the live Space that only its own origin is contacted (E4), then run the smoke test. The one accepted exception is LIVE-1: the weight `.bin` files are redirected to a host ending in `.hf.co` (`docs/security/csp.md` section 1.6). E4 ran on 2026-12-08 and was NOT BLOCKED (`docs/security/review-v0.1.md` section 7).
 3. Apply the user's answer on the Test-mode honesty warning, if it differs from today's rule, as a v0.1.x change.
 
 Known limits: no Firefox, Safari, real-device, real-GPU or screen-reader testing yet; all timings are from a software GPU. Deferred to v0.2: items A11Y-104, 107 to 110, U-08, SEC-7 to 9, `esrgan-thick` "Best" quality (SR-090) and MAXIM Blurry mode (SR-091). See `docs/status.md`.

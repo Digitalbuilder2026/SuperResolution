@@ -170,7 +170,7 @@ Files: `docs/build-report.md`. Input: `docs/handoff-log.md` (orchestrator) and e
 Acceptance: table per expert (role, items, files, reviewer of what); every handoff in order; gates and results; open items.
 
 ### SR-095 Sign-off v0.1
-Owner: project-lead · Reviewers: none (user is informed) · Milestone: M1 · Status: signed off 2026-12-07 (R19, R20 ✅; remaining conditions 3–4 apply at deploy / on the user's answer, see `docs/status.md`) · Phase: P5
+Owner: project-lead · Reviewers: none (user is informed) · Milestone: M1 · Status: signed off 2026-12-07 (R19, R20 ✅); condition 3 (E4) met 2026-12-08 with the LIVE-1 exception; deploy sign-off final when SR-093 closes; condition 4 still awaits the user (see `docs/status.md`) · Phase: P5
 Files: `docs/traceability.md`, `docs/status.md`.
 Acceptance: every non-deploy traceability row ✅ (feature + passing test + doc); deploy rows ⏸ (postponed by user); then the orchestrator commits and pushes to `main`.
 
@@ -189,7 +189,14 @@ Owner: technical-writer · Reviewers: cv-ml-engineer, project-lead · Milestone:
 Files: `docs/report/lab-report.md`. Structure per `technical-writing-lab-report` skill.
 
 ### SR-093 Deploy to the Space
-Owner: devops-release-engineer · Reviewers: security-privacy-reviewer · Milestone: M1 · Status: blocked (postponed by user: Space + HF_TOKEN)
+Owner: devops-release-engineer · Reviewers: security-privacy-reviewer, qa-test-engineer · Milestone: M1 · Status: review (live at `aaf2094`; one redeploy needed, decision 2026-12-08) · Traceability: R17, D2
+Done so far: Space created, `HF_TOKEN` added by the user; `aaf2094` live at https://digitalbuilder2026-superresolution.static.hf.space; Dana's live check PASS (`docs/qa/test-results.md` "Live Space check (2026-12-08)"); E4 NOT BLOCKED with the LIVE-1 exception (`docs/security/review-v0.1.md` §7, `docs/security/csp.md` §1.6). Smoke-test fixes: static host from the Hub API (`aaf2094`), 15-minute poll with per-attempt logging (`5f48c8d`). Deploy runs #1–#3 (47983083011, 47984578496, 47987214875) all ended `failure` in the smoke step.
+Acceptance (to close): 1. CI `success` on the deployed commit. 2. A `Deploy to Hugging Face Space` run of `main` at or after `c7c62bd` ends `success`, smoke step included. 3. Live `/version.txt` = that commit SHA. 4. Live `how-it-works.html` no longer says models come from "the same site as the page" (SEC-17). 5. `curl -sI` on one `.bin` shard: 302 target host still ends in `.hf.co` (LIVE-1 scope), every other file 200 from the Space origin. Then R17 ✅ and project-lead gives final sign-off.
+
+### SR-098 Post-deploy host check (SEC-18)
+Owner: devops-release-engineer · Reviewers: security-privacy-reviewer, qa-test-engineer · Milestone: M1 (v0.1.x) · Status: todo (optional; not a release gate) · Parallel group: independent of SR-093's redeploy, can follow it
+Files: `.github/workflows/deploy.yml` (new step after the smoke test) or `scripts/check-live-hosts.mjs`. Must not change the e2e guard in `tests/e2e/helpers.ts`.
+Acceptance: 1. After the smoke test, request every file listed in `dist/` (including the 6 shards in `docs/weights.lock`) on the live host with redirects **not** followed. 2. PASS only if each answers 200 from the Space origin, except `/models/.../*.bin` paths in `docs/weights.lock`, which may answer 302 to an `https:` URL whose host ends in `.hf.co` (csp.md §1.6 rule 3). 3. Any other status, any other redirect, or a redirect to any other host (including `huggingface.co`) fails the job with the path and host in the log. 4. Optional: follow the 6 shard redirects and compare SHA-256 with `docs/weights.lock`. 5. Proven once by a forced-failure test (e.g. a temporary fake host rule) and once green on the live Space.
 
 ### SR-096 Mouse drag-to-pan on the zoomed stage (A11Y-110)
 Owner: frontend-engineer · Reviewers: accessibility-compat-tester, ux-ui-designer · Milestone: M4 · Status: deferred (v0.2, decision 2026-12-07)

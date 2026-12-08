@@ -155,3 +155,62 @@ Sample, Fast 2× (download), Fast 4×, a 40×30 PNG at 2× twice (bicubic worker
 - A real decodable JPEG decompression bomb.
 - GitHub branch/tag protection for `main` and `v*` (repository setting).
 - F4 tensor count on the enhance error path.
+
+## 7. E4 post-deploy check (2026-12-08)
+
+Reviewer: security-privacy-reviewer (Ines); written by the orchestrator from her report. Target: `https://digitalbuilder2026-superresolution.static.hf.space`, `/version.txt` = `aaf20944945c239cd04f73d356d86d76231fbb4f` (Space repo commit `4133f97`). The git-blob ETags of `index.html` (before Hugging Face's injection), `main-BEGNPmKZ.js`, `enhance.worker-Dybl54AM.js` and `bicubic.worker-Ckj4aFUB.js` match local `dist/`. Tools: `curl` (GET and HEAD, `--max-redirs 0`), headless Chromium 158 via `playwright-core` 1.63.0 (traces off), one sample run at 2× (default model, esrgan-slim) on the live Space. Input: Dana's live check, `docs/qa/test-results.md` "Live Space check (2026-12-08)", finding LIVE-1. User decision (2026-12-08): the LIVE-1 redirect is accepted as a documented exception to E4.
+
+### 7.1 Requests and hosts
+- [x] **Every file checked.** 25 files in `dist/`. 6 × `models/*/x*/group1-shard1of1.bin` → **302** to `https://us.aws.cdn.hf.co/xet-bridge-us/...`. 6 × `model.json` and all 13 other files → 200 from the Space origin. Cause: line 3 of the Space repo's `.gitattributes` (`*.bin filter=lfs`).
+- [x] **Shard integrity.** After the redirect, all 6 shards match `docs/weights.lock` (SHA-256). The 302's `x-linked-etag` equals the lock hash. The CDN sends `access-control-allow-origin: *`.
+- [x] **Redirect URL.** It carries only Hugging Face values: Xet path and hash, `user_id=public`, `X-Xet-Cas-Uid=public`, file name, content type, `Expires` (+1 h), a CloudFront `Policy` (resource and expiry, no IP condition), `Signature`, `Key-Pair-Id`, `Hash-Algorithm`, and an opaque `xip` value. Nothing user-derived.
+- [x] **Browser run.** 10 requests, all GET: 9 to the Space origin, 1 to `us.aws.cdn.hf.co` (the shard, reached through the 302). The CDN request has no body, no cookies and no `Authorization`; `Origin` and `Referer` = Space origin. 0 CSP violations, 0 console messages. The `og:image` URL (`cdn-thumbnails.huggingface.co`) is not fetched.
+- [x] **LIVE-1 within the exception's scope** (csp.md §1.6): only weight shards in `docs/weights.lock`, only by redirect from the Space origin, only to a host ending in `.hf.co`.
+
+### 7.2 Which CSP applies (Dana's open question)
+- [x] **HEAD vs GET.** `content-security-policy: default-src 'none'; sandbox` is sent on HEAD responses only (HTML pages, main bundle, both workers). GET responses, which browsers use, carry no CSP. Chromium's received headers for both worker scripts: no CSP.
+- [x] **Worker probes.** `WebAssembly.compile` was blocked by CSP in the page and succeeded in both workers. The page `eval` probe is not counted: Playwright evaluates through the DevTools protocol.
+- [x] **csp.md §1.5 holds on Hugging Face.** Both workers are unrestricted. §5's header question is partly answered: there is no CSP on GET, and whether we can configure one is unverified.
+- [x] **W-2 still satisfied.** `isAllowedModelUrl` (`src/enhance/messages.ts:96-111`) accepts only the same-origin `model.json` URL. Shard URLs are relative entries in that file (`group1-shard1of1.bin`). tfjs `fetch` follows redirects by default. W-2 does not limit the host's redirect target, and is not meant to.
+
+### 7.3 Response headers (E4 record)
+`GET /` → 302 `location: /index.html` (same origin). `GET /index.html` → 200:
+
+| Header | Value |
+|---|---|
+| `content-type` | `text/html` |
+| `cross-origin-opener-policy` | `same-origin` |
+| `referrer-policy` | `strict-origin-when-cross-origin` |
+| `strict-transport-security` | `max-age=31536000` |
+| `access-control-allow-origin` | `*` (`vary: Origin`) |
+| `link` | `<https://huggingface.co/spaces/Digitalbuilder2026/superresolution>; rel="canonical"` |
+| `x-powered-by` | `huggingface-moon` (served via CloudFront) |
+| `content-security-policy` | **absent on GET**; `default-src 'none'; sandbox` on HEAD only |
+| COEP, CORP, `x-content-type-options`, `x-frame-options`, `permissions-policy` | absent |
+
+- **Served HTML differs from `dist/`.** On all three pages Hugging Face inserts `<script>window.huggingface={variables:{"SPACE_CREATOR_USER_ID":"…"}};</script>` as the first child of `<head>`, before the CSP meta, and appends `og:title`, `og:description`, `og:image`, `twitter:card` and `twitter:image` meta tags.
+- [x] **G5 Space variables verified.** Only `SPACE_CREATOR_USER_ID` (public). No secrets.
+
+### 7.4 e2e network guard
+- [x] **Not affected.** `playwright.config.ts` targets `http://127.0.0.1:4173/` (`npm run preview`); the guard fails on any host other than `127.0.0.1:4173` (`tests/e2e/helpers.ts:10,27`). A temporary `vite preview` of the same `dist/` serves the shards with 200 and no redirect, with hashes matching the lock. The guard stays strict; `hf.co` must not be added to it.
+
+### 7.5 Findings
+| ID | Severity | Finding | Fix | Owner |
+|---|---|---|---|---|
+| SEC-15 | Info (accepted) | LIVE-1: the 6 weight shards are 302-redirected to `us.aws.cdn.hf.co`. GET only, no user data, bytes match `weights.lock`. Accepted by the user 2026-12-08 as an exception to E4, scoped in csp.md §1.6. | Record in csp.md §1.6 and `docs/decisions.md`; re-check the scope at every E4. | technical-writer (record), devops-release-engineer (E4 re-runs) |
+| SEC-16 | Low | Hugging Face inserts an inline `<script>` before the CSP meta on every page, so it runs outside the meta CSP, including on the `script-src 'none'` docs pages. It sets only public Space variables. A1's "first in `<head>`" holds for `dist/`, not for the served page. | Accept as a platform behaviour; never put secrets in Space variables; record in csp.md §1.4. | project-lead (accept), technical-writer (record) |
+| SEC-17 | Low | The live `how-it-works.html` says model files "come from the same site as the page", which is inaccurate since LIVE-1. A fix is uncommitted in the working tree. The image claim is still true. | Commit the copy fix and redeploy. | technical-writer, devops-release-engineer |
+| SEC-18 | Info | The deploy smoke test checks `version.txt` and the HTML only, so it cannot catch a new host. | Optional: a post-deploy check that allows the Space origin plus `.bin` redirects to `*.hf.co` and fails on anything else. | devops-release-engineer (optional) |
+
+> Orchestrator note: the SEC-17 copy fix was committed in `c7c62bd` (2026-12-08); it goes live with the next deploy.
+
+### 7.6 E4 verdict
+**NOT BLOCKED.** E4 passes with the LIVE-1 exception. The live Space contacts only its own origin and, for the 6 weight shards only, `us.aws.cdn.hf.co` by redirect. No request carries user data, there are no non-GET requests and no CSP violations, and the response headers and Space variables are recorded. No High or Critical finding is open. SEC-16 needs Project Lead acceptance; SEC-17 should ship with the next deploy.
+
+### 7.7 Not verified
+- Redirect hosts from other regions: tested from one US egress only (`x-hf-cdn-pop: aws-us-east-1`).
+- The meaning of the `xip` parameter (opaque, undocumented).
+- Whether a static Space can send our own CSP header.
+- Firefox and Safari.
+- Models other than esrgan-slim 2× in the browser (all 12 model files were checked with curl).
+- Hugging Face's machine-readable host list (`huggingface.co/.well-known/meta.json`) was not fetched.

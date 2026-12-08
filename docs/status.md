@@ -1,5 +1,32 @@
 # Status
 
+## 2026-12-08 — v0.1 deployed; E4 NOT BLOCKED; final sign-off after one redeploy
+
+**Call:** the v0.1 deploy is **approved**. Final sign-off (R17 ✅, SR-093 done) waits for **one redeploy** of `main` at or after `c7c62bd` whose deploy run ends green, smoke step included. Nothing else blocks it. Decision records: `docs/decisions.md` (2026-12-08, four rows).
+
+### Done
+| Item | Result | Evidence |
+|---|---|---|
+| Live Space | https://digitalbuilder2026-superresolution.static.hf.space serves `aaf2094` (`/version.txt`, re-checked 2026-12-08) | `docs/qa/test-results.md` "Live Space check (2026-12-08)" |
+| Live check (Dana) | PASS: load, sample at Balanced 2×, compare, PNG export, both docs pages, 0 console errors, 0 CSP violations. Finding LIVE-1 (shard redirect) | same, plus `docs/qa/screenshots/live-space-2x.png` |
+| E4 (Ines), SR-095 condition 3 | **NOT BLOCKED** with the LIVE-1 exception; headers and Space variables recorded; no High/Critical open | `docs/security/review-v0.1.md` §7, `docs/security/csp.md` §1.4, §1.5, §1.6 |
+| LIVE-1 | **User decision 2026-12-08:** accepted exception to E4, scope exactly csp.md §1.6; not to be reopened (SEC-15) | `docs/decisions.md` |
+| SEC-3 wording | Privacy basis amended: same-site locally and in e2e; on the live Space only the weight shards redirect to `*.hf.co` | `docs/decisions.md` SEC-3 row |
+| SEC-16 (Low) | Accepted as platform behaviour; rule: Space variables never hold secrets | `docs/decisions.md` |
+| Deploy fixes (Otto) | Static host from the Hub API (`aaf2094`); 15-minute smoke poll with per-attempt logging (`5f48c8d`) | `.github/workflows/deploy.yml` |
+| SEC-17 copy fix (Clara, Tomás) | README and How it works no longer say models come from the same site; committed `c7c62bd`, **not live yet** (live page still says "same site as the page", curl 2026-12-08) | `README.md`, `how-it-works.html` |
+
+### Blocking final sign-off (one item)
+- **Redeploy (SR-093 acceptance 1–5).** All three deploy runs so far (47983083011, 47984578496, 47987214875) ended `failure` in the smoke step; the 15-minute poll has not yet run. Needed: CI green on the deployed commit, deploy run green, `/version.txt` = that commit, SEC-17 copy live, one shard's 302 target still ends in `.hf.co`. Before the redeploy, the orchestrator commits the uncommitted records (`docs/security/csp.md`, `docs/security/review-v0.1.md`, and this round's docs) so the deployed commit carries them. (devops-release-engineer runs it; qa-test-engineer confirms)
+
+### Next
+- SR-098 (SEC-18) optional post-deploy host check: devops-release-engineer, v0.1.x, not a gate.
+- After the redeploy: QA confirms SR-093 acceptance; traceability R17 ✅ (technical-writer/QA with project-lead); project-lead final sign-off.
+
+### Still open (unchanged)
+- **User's pending answers:** (a) honesty warning in Test mode when the model's input is under 64 px (SR-095 condition 4); (b) branch/tag protection for `main` and `v*`.
+- Real devices/GPUs, Firefox/Safari, screen readers (SR-097). E4 tested from one US egress only; other CDN regions not seen (review §7.7).
+
 ## 2026-12-07 — v0.1 SIGNED OFF (SR-095, with conditions)
 
 **Sign-off:** v0.1 is signed off by the project lead for release from `main`, **with the four conditions below**. The deploy itself stays postponed by the user; nothing was sent to the Hub. Decision record: `docs/decisions.md` (2026-12-07, SR-095).
