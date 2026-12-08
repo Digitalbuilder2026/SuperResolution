@@ -22,9 +22,10 @@ Design decisions:
   `space/README.md` (proposed location for the Space front-matter README, see
   `space-readme.md`) is copied into `dist/` so it is part of the upload.
 - **Smoke test**: `version.txt` holds the commit SHA. The job polls the live URL for up to 5 minutes
-  until it serves that SHA, then checks the page returns HTML. `SPACE_URL` follows the documented
-  `https://<space-subdomain>.hf.space` pattern and must be replaced with the URL from the Space's
-  "Embed this Space" menu (the skill's `.static.hf.space` variant is unverified).
+  until it serves that SHA, then checks the page returns HTML. Static Spaces are served from
+  `https://<owner>-<space>.static.hf.space` (evidence: Hub API `host` field, retrieved 2026-12-08; the
+  plain `.hf.space` form returned 404 for `version.txt`). The smoke step resolves `host` from
+  `GET https://huggingface.co/api/spaces/$SPACE_ID` first and uses `SPACE_URL` only as a fallback.
 - Uses `hf` (huggingface_hub 2.6.0, pinned), **not** `huggingface-cli`, which no longer exists.
 
 ```yaml
@@ -44,8 +45,8 @@ concurrency:
 
 env:
   SPACE_ID: Digitalbuilder2026/superresolution
-  # Replace with the URL from the Space's "Embed this Space" menu once the Space exists.
-  SPACE_URL: https://digitalbuilder2026-superresolution.hf.space
+  # Fallback only; the smoke test prefers the Hub API `host` field.
+  SPACE_URL: https://digitalbuilder2026-superresolution.static.hf.space
   HF_HUB_DISABLE_UPDATE_CHECK: "1"
 
 jobs:

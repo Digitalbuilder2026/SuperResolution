@@ -25,4 +25,4 @@ Licence: the Spaces config reference does not list a `license:` key; state the M
 - `hf upload` sends files over HTTP and needs no local git or git-lfs.
 - Public Space = anyone with the link can use it; the paid account is only needed later for a GPU Gradio Space (e.g. Real-ESRGAN fallback).
 - Deploy via `hf upload` (huggingface_hub 2.6.0 installs only `hf`; there is no `huggingface-cli`) from CI (see `github-actions-cicd`), not manual web uploads.
-- Check the deployed URL `https://digitalbuilder2026-superresolution.hf.space` (documented direct-URL form `<owner>-<space>.hf.space`; confirm with the Space's "Embed this Space" menu after creating it) after every deploy (smoke test: page loads, enhance 2× works).
+- Check the deployed URL `https://digitalbuilder2026-superresolution.static.hf.space` (static Spaces are served from `<owner>-<space>.static.hf.space`; the Hub API `GET /api/spaces/<owner>/<space>` `host` field is authoritative, retrieved 2026-12-08; the plain `.hf.space` form 404s for static Spaces) after every deploy (smoke test: page loads, enhance 2× works).

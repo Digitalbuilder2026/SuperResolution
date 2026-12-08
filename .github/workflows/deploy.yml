@@ -15,7 +15,8 @@ concurrency:
 
 env:
   SPACE_ID: Digitalbuilder2026/superresolution
-  SPACE_URL: https://digitalbuilder2026-superresolution.hf.space
+  # Fallback only. Static Spaces are served from <owner>-<space>.static.hf.space (Hub API `host` field).
+  SPACE_URL: https://digitalbuilder2026-superresolution.static.hf.space
   HF_HUB_DISABLE_UPDATE_CHECK: "1"
 
 jobs:
@@ -90,6 +91,13 @@ jobs:
         env:
           COMMIT_SHA: ${{ github.sha }}
         run: |
+          # Resolve the live host from the public Hub API (no token needed); fall back to env SPACE_URL.
+          host=$(curl -fsS "https://huggingface.co/api/spaces/$SPACE_ID" \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin).get("host") or "")' || true)
+          case "$host" in
+            https://*) SPACE_URL="${host%/}"; echo "Polling host from Hub API: $SPACE_URL" ;;
+            *) echo "::warning::Hub API gave no usable host; falling back to $SPACE_URL" ;;
+          esac
           for _ in $(seq 1 20); do
             live=$(curl -fsS "$SPACE_URL/version.txt" || true)
             if [ "$live" = "$COMMIT_SHA" ]; then
