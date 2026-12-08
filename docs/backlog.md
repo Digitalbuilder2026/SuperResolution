@@ -170,7 +170,7 @@ Files: `docs/build-report.md`. Input: `docs/handoff-log.md` (orchestrator) and e
 Acceptance: table per expert (role, items, files, reviewer of what); every handoff in order; gates and results; open items.
 
 ### SR-095 Sign-off v0.1
-Owner: project-lead · Reviewers: none (user is informed) · Milestone: M1 · Status: signed off 2026-12-07 (R19, R20 ✅); condition 3 (E4) met 2026-12-08 with the LIVE-1 exception; deploy sign-off final when SR-093 closes; condition 4 still awaits the user (see `docs/status.md`) · Phase: P5
+Owner: project-lead · Reviewers: none (user is informed) · Milestone: M1 · Status: signed off 2026-12-07 (R19, R20 ✅); condition 3 (E4) met 2026-12-08 with the LIVE-1 exception; deploy sign-off final when SR-093 closes; condition 4 closed 2026-12-08: rule unchanged (upload's longest side < 64 px), no work (`docs/decisions.md`) · Phase: P5
 Files: `docs/traceability.md`, `docs/status.md`.
 Acceptance: every non-deploy traceability row ✅ (feature + passing test + doc); deploy rows ⏸ (postponed by user); then the orchestrator commits and pushes to `main`.
 

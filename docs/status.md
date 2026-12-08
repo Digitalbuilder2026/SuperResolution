@@ -24,7 +24,8 @@
 - After the redeploy: QA confirms SR-093 acceptance; traceability R17 ✅ (technical-writer/QA with project-lead); project-lead final sign-off.
 
 ### Still open (unchanged)
-- **User's pending answers:** (a) honesty warning in Test mode when the model's input is under 64 px (SR-095 condition 4); (b) branch/tag protection for `main` and `v*`.
+- (a) Test-mode honesty warning: **CLOSED 2026-12-08**, rule unchanged (upload's longest side < 64 px); no build or test work (SR-095 condition 4, `docs/decisions.md`).
+- (b) Branch/tag protection: **done-pending-user.** Steps given to the user 2026-12-08 (Settings → Rules → Rulesets): branch ruleset "protect-main" (Include default branch; Active; Restrict deletions + Block force pushes only); tag ruleset "protect-release-tags" (Include by pattern `v*`; Active; Restrict deletions + Restrict updates; Restrict creations off; no bypass). Close when the user confirms both rulesets show Active.
 - Real devices/GPUs, Firefox/Safari, screen readers (SR-097). E4 tested from one US egress only; other CDN regions not seen (review §7.7).
 
 ## 2026-12-07 — v0.1 SIGNED OFF (SR-095, with conditions)
