@@ -110,7 +110,11 @@ jobs:
             fi
             rm -f "$out"
             if [ "$code" = "200" ] && [ "$(printf '%s' "$served" | head -c 40)" = "$COMMIT_SHA" ]; then
-              curl -fsS "$SPACE_URL/?t=$(date +%s)" | grep -qi '<html' && echo "Live: $SPACE_URL ($COMMIT_SHA) after attempt $attempt" && exit 0
+              # "/" answers 302 -> /index.html on static Spaces, so follow redirects (-L).
+              if curl -fsSL "$SPACE_URL/?t=$(date +%s)" | grep -qi '<html'; then
+                echo "Live: $SPACE_URL ($COMMIT_SHA) after attempt $attempt"; exit 0
+              fi
+              served="$served (version OK, but the page did not return HTML)"
             fi
             echo "attempt $attempt/60: HTTP $code, served: $served"
             sleep 15
